@@ -27,7 +27,30 @@ function downloadCSV(rows){
 }
 function draftMessage(o){
  const ref=o.ref||o.id.slice(0,8)
- return 'Craveclub received order '+ref+' for Rs '+o.total+'. Payment '+(o.status?'confirmed':'verification pending')+'. Thank you!'
+ const items=o.items.map(i=>i.qty+' × '+i.name).join(', ')
+ const paid=o.status>=1
+ const update=paid
+  ? "We're happy to confirm that your payment has been received and your order is officially confirmed. Our kitchen will soon be whipping up your delicious treats with lots of love and care. 🤍"
+  : "We've received your order and are checking your payment. We'll confirm your order once verification is complete. 🤍"
+ return `Hi ${o.name}! 🍰
+
+Thank you for choosing *Craveclub* and letting us be a little part of your sweet moments!
+
+${update}
+
+*Your Order Details*
+Order ID: #${ref}
+Order: ${items}
+Total Amount: ₹${o.total.toLocaleString('en-IN')}
+Order Type: ${o.mode}
+Payment Status: ${paid?'Confirmed ✅':'Verification pending'}
+
+We'll keep you updated once your order is ready for pickup or delivery.
+
+Thank you for supporting our small business. We can't wait to make your day a little sweeter!
+
+With love,
+*Team Craveclub* 🧁`
 }
 function HistoryRow({o,advance,busy}){
  const [expanded,toggle]=useState(false)
