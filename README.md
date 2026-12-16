@@ -15,7 +15,11 @@ The first startup generates backend/.env and backend/credentials.local. Move the
 
 ## Development
 
-Edit products and prices in frontend/data.js. Keep IDs stable because the cart uses their array positions. Redeploy both apps after catalog changes. Admin tracks ordered items and quantities. There is no stock editor. Existing orders retain their item prices. No additional delivery charge is configured. Set delivery rules before launch.
+Edit products and prices in frontend/data.js. Keep product IDs stable because saved carts use them. To add a product, place a standalone photo under frontend/public/menu and append a catalog row like the example below with the next unused numeric ID. The menu builds category filters automatically. The first eight products appear initially, with the remainder under Show all. The original nine images use numbered tiles. New products use a direct image path in the final field. Redeploy both apps after catalog changes. Admin tracks ordered items and quantities. There is no stock editor. Existing orders retain their item prices. No additional delivery charge is configured. Set delivery rules before launch.
+
+Example row for frontend/data.js (include a comma after the previous row)
+
+    [9,'Lemon Loaf','Cakes',160,'1 slice','Lemon sponge with a light glaze.',null,'#ffdf7e','/menu/lemon-loaf.webp']
 
 For live editing run node --env-file=.env server.mjs from backend and npm run dev from frontend. Use http://localhost:5173. Rebuild after edits for the launcher. For browser tests run node test-order.mjs inside frontend after building, with local Chrome, .env and credentials.local present. Tests use an isolated memory database. The configured app uses Supabase. Existing SQLite demo orders remain separate.
 

@@ -61,7 +61,7 @@ function Scrapbook(){
  const today=new Date()
  function search(e){
   e.preventDefault()
-  const match=products.find(p=>(p.name+' '+p.type).toLowerCase().includes(query.trim().toLowerCase()))
+  const match=products.slice(0,9).find(p=>(p.name+' '+p.type).toLowerCase().includes(query.trim().toLowerCase()))
   if(!match||!query.trim()){say('Try cookies, cakes or brownies.');return}
   say('')
   const target=document.querySelector('.six button[aria-label$="'+match.name+'"]')
@@ -94,11 +94,11 @@ function Scrapbook(){
 }
 export default function About(){
  return <main className="diary">
-  <header><a className="word" href="#">Craveclub</a><a href="#">← Home</a><a href="#videos" onClick={jump}>Videos</a><a href="#contact" onClick={jump}>Contact</a></header>
+  <div className="aboutTitle"><div className="eyebrow">THE GOOD MOOD FOOD CLUB</div><h2>Meet the baker.</h2></div>
   <Scrapbook/>
   <Gallery/>
   <h2 className="thanks">Thank youu for shopping!</h2>
-  <footer id="contact"><div><div className="word">Craveclub</div><p>{profile.name} · Home baker</p></div>
+  <footer id="contact"><div><div className="word">CraveClub.</div><p>{profile.name} · Home baker</p></div>
    <div><b>Need a little help?</b><p>{profile.phone}</p></div>
    <div><b>Socials &amp; channel · Coming soon</b><Socials/></div>
   </footer>

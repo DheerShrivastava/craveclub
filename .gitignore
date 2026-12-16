@@ -70,3 +70,12 @@ frontend/offline.js
 frontend/owner.png
 frontend/mobile-check.png
 frontend/public/merchant.png
+
+# Local QA previews
+/preview-*.jpg
+/about-preview.jpg
+
+# Local artwork originals. Deploy optimized WebP only.
+frontend/hero.png
+frontend/mascot.png
+frontend/products.png

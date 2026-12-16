@@ -40,7 +40,7 @@ export default function Cart({available,close,clear,basket,Photo,Quantity,change
  <button id="close" disabled={busy} aria-label="Close" onClick={leave}>×</button>
  <h3>{{cart:'Your cart',details:'Checkout',upi:'UPI payment',done:'Thank you!' }[stage]}</h3>
  {storage&&<p role="alert">Storage unavailable. Keep this tab open.</p>}
- {stage==='cart'&&(items.length?<>{items.map(p=><div className="row" key={p.id}><Photo id={p.id}/><div className="line">{p.name}<small>₹{basket[p.id]*p.price}</small></div><Quantity p={p} basket={basket} change={change}/></div>)}
+ {stage==='cart'&&(items.length?<>{items.map(p=><div className="row" key={p.id}><Photo id={p.id}/><div className="line">{p.name}<small>{p.size} · ₹{basket[p.id]*p.price}</small></div><Quantity p={p} basket={basket} change={change}/></div>)}
  {available?<button className="wide" onClick={()=>update({step:'details'})}>Checkout · ₹{total} →</button>:<p role="status">Orders open daily from 10 AM to 8 PM IST. Your cart is saved. If you already paid, keep your transaction ID and contact the bakery.</p>}</>:<a href="#menu" onClick={leave}>Your cart is empty. Browse menu →</a>)}
  {stage==='details'&&<form onSubmit={e=>{e.preventDefault();update({step:'upi'})}}>
  <label>Full name<input {...field('name')} required maxLength={80} pattern=".*\S.*" autoComplete="name"/></label>

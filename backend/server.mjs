@@ -7,8 +7,14 @@ import {promisify} from 'node:util'
 import {products} from '../frontend/data.js'
 const env=process.env, live=env.RENDER||env.NODE_ENV==='production'
 const remote=Boolean(env.SUPABASE_URL&&!env.DB_FILE)
-if(remote&&(!env.SUPABASE_PUBLISHABLE_KEY||!env.CRAVECLUB_DB_TOKEN))throw Error('Missing Supabase settings')
-if(!env.ADMIN_USER||!env.ADMIN_HASH||live&&(!remote&& !env.DATABASE_URL||!env.FRONTEND_ORIGIN))throw Error('Missing configuration')
+const required=['ADMIN_USER','ADMIN_HASH']
+if(live)required.push('FRONTEND_ORIGIN')
+if(remote||(live&&!env.DATABASE_URL)){
+ if(live&&env.DB_FILE)throw Error('Remove DB_FILE to use Supabase in production')
+ required.push('SUPABASE_URL','SUPABASE_PUBLISHABLE_KEY','CRAVECLUB_DB_TOKEN')
+}
+const missing=required.filter(key=>!env[key]?.trim())
+if(missing.length)throw Error('Missing configuration: '+missing.join(', '))
 const schema='CREATE TABLE IF NOT EXISTS orders(id TEXT PRIMARY KEY, txn TEXT UNIQUE NOT NULL, created TEXT NOT NULL, payload TEXT NOT NULL, status INTEGER NOT NULL DEFAULT 0)'
 let run
 if(!remote){

@@ -2,10 +2,13 @@ import {chromium} from 'playwright-core'
 import {spawn} from 'node:child_process'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
-const server=spawn(process.execPath,['--env-file=.env','server.mjs'],{cwd:'../backend',env:{...process.env,PORT:'3055',DB_FILE:':memory:'},stdio:'inherit'})
+// Keep test checkout open regardless of local time. Only the isolated test process uses this clock.
+const clock="Date.now=()=>Date.parse('2026-12-16T12:00:00+05:30')"
+const server=spawn(process.execPath,['--env-file=.env','--input-type=module','-e',clock+";await import('./server.mjs')"],{cwd:'../backend',env:{...process.env,PORT:'3055',DB_FILE:':memory:'},stdio:'inherit'})
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
 try{
 const context=await browser.newContext({viewport:{width:390,height:840}})
+await context.addInitScript({content:clock})
 await context.route('http://localhost:5173/**',r=>{
  const path=new URL(r.request().url()).pathname
  const ext=path.split('.').pop()
