@@ -1,0 +1,73 @@
+@font-face{font-family:Bell;src:url(brand.ttf)}
+*{box-sizing:border-box}
+:root{--red:#bd2c1e;--cream:#fff3da;--dark:#502216;scroll-behavior:smooth}
+body{margin:0;background:var(--cream);color:var(--dark);font: bold 16px "Trebuchet MS",Arial,sans-serif;text-align:center}
+header,button,nav,.row,.qty{display:flex;align-items:center}
+header{padding:20px 5%;gap:34px;color:var(--red)}
+a{text-decoration:none;color:var(--dark)}
+a:hover{color:var(--red)}
+button{border:0;background:var(--red);color:var(--cream);font:inherit;border-radius:40px;padding:12px 23px;cursor:pointer;justify-content:center;gap:10px;transition:transform .2s,background .2s}
+button:hover{transform:translateY(-2px);background:#932015}
+#cart{margin-left:auto;padding:11px 15px 11px 21px}
+#count{background:#ffda73;color:var(--dark);border-radius:50%;min-width:26px;line-height:26px}
+h1,h2,h3{font:400 54px/1.1 Bell,Georgia;color:var(--red);margin:0;letter-spacing:-.045em}
+h1{font-size:clamp(66px,10.6vw,176px);text-shadow:0 .036em #ffbd53;display:inline-block;position:relative}
+h1:before,h1:after{content:'✦';position:absolute;font:normal .42em Georgia;color:#ec8c16;left:-.98em;top:24%;text-shadow:-.45em .55em var(--red)}
+h1:after{left:auto;right:-.98em;transform:rotate(180deg);top:37%}
+.tag{font-size:14px;text-transform:uppercase;letter-spacing:.23em;margin:4px 0 20px}
+.tag span{color:var(--red);margin:0 6px}
+.gallery{height:30vw;position:relative;overflow:clip}
+.string,#photos{position:absolute;inset:0;width:100%;height:100%}
+#photos{display:flex;justify-content:center;gap:1vw;align-items:flex-start}
+.frame{position:relative;flex:none;width:17.4vw;padding:.58vw .58vw 1.65vw;background:#fffdf5;border-radius:4px;box-shadow:0 6px 13px #682c1529;transform:rotate(var(--angle));margin-top:var(--top);transition:transform .35s}
+.frame:hover{transform:rotate(0) scale(1.05);z-index:2}
+.photo{background-image:url(bakes.webp);background-size:303% 303%;background-position:var(--pos);aspect-ratio:1;border-radius:2px}
+.frame svg{position:absolute;width:36%;left:32%;top:-12%;filter:drop-shadow(0 2px 1px #74231344)}
+#menu{padding:28px 5% 0;max-width:1480px;margin:auto}
+h2:before,h2:after{content:'✦';font:26px Georgia;color:#eb921c;vertical-align:middle;margin:0 20px}
+nav{justify-content:center;gap:10px;flex-wrap:wrap;margin:24px auto 32px}
+nav button,#reviews button{background:transparent;color:var(--red);border:1.5px solid;padding:10px 22px}
+nav button:hover,nav [aria-pressed=true],#reviews button:hover{background:var(--red);color:white;border-color:var(--red)}
+#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+article{background:var(--bg);border-radius:24px;overflow:hidden;position:relative;text-align:left}
+article .photo{aspect-ratio:1.48;background-size:303% auto;background-position:var(--crop)}
+article small{position:absolute;right:0;top:0;background:var(--cream);padding:7px 17px;border-radius:0 0 0 18px;text-transform:uppercase;letter-spacing:1px}
+.info{padding:18px;color:white}
+h3{font-size:clamp(21px,2vw,32px);color:inherit}
+.row{justify-content:space-between;gap:8px;margin-top:14px}
+.info button,.qty{background:var(--cream);color:var(--red);padding:9px 20px}
+.qty{padding:0;border-radius:30px}
+.qty button{background:transparent;color:inherit;padding:8px 14px;font-size:19px}
+.price{color:#ffdb70;font-size:21px}
+#reviews{padding:95px 6%}
+.stars{color:#e78912;letter-spacing:6px;margin-top:25px}
+blockquote{font:italic 26px/1.4 Georgia;max-width:650px;margin:20px auto}
+#reviews button{display:inline-flex;margin:28px 12px;padding:8px 13px;font-size:22px}
+dialog{width:min(460px,100%);background:var(--cream);color:inherit;border:none;margin:0 0 0 auto;height:100dvh;max-height:none;max-width:none;padding:36px 23px;text-align:left}
+dialog::backdrop{background:#31130670}
+body:has(dialog[open]){overflow:hidden}
+#close{float:right;padding:5px 12px;font-size:22px}
+dialog h3{font-size:32px;margin-bottom:30px}
+dialog .photo{width:62px;flex:none;border-radius:12px}
+dialog .qty{background:white}
+.line{flex:1}
+.line small{display:block;margin-top:6px}
+.wide,input{width:100%;margin:22px 0 0;padding:14px}
+input{margin:7px 0 20px;font:inherit;border:1px solid tan;border-radius:12px}
+canvas{display:block;margin:22px auto;background:white;padding:15px;image-rendering:pixelated;width:210px}
+@media(max-width:900px){#grid{grid-template-columns:repeat(2,1fr)}nav button{padding:9px 14px}}
+@media(max-width:650px){
+header{gap:14px;font-size:14px;padding:12px 4% 32px}header>svg{width:40px}#cart{padding:7px 10px;gap:6px}
+h1{font-size:15vw}.tag{font-size:10px;margin:12px 0 25px}
+.gallery{height:53vw}.string,#photos{width:175%;left:-37.5%}
+.frame{width:31vw;padding:1vw 1vw 3vw;margin-top:calc(var(--top)*1.75)}
+h2{font-size:39px}nav{gap:7px;margin:18px auto 24px}nav button{font-size:13px;padding:8px 12px}
+#grid{gap:12px}#menu{padding:24px 3% 0}article{border-radius:16px}article .photo{aspect-ratio:1;background-size:303%;background-position:var(--pos)}article small{font-size:9px;padding:5px 10px}
+.info{padding:10px;font-size:13px}h3{font-size:19px;min-height:43px}.price{font-size:16px}.info button{padding:7px 12px}.qty button{padding:6px 10px}.row{gap:4px}
+}
+@media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*{transition:none!important}}
+.hero{position:relative}
+.treats{position:absolute;top:1vw;left:6%;width:88%;height:clamp(64px,10vw,170px);background:none;margin:0;padding:0;pointer-events:none;filter:drop-shadow(0 7px 5px #8c421325);image-rendering:auto}
+.gallery{padding-bottom:18px;box-sizing:content-box}
+@media(max-width:650px){.treats{left:1%;width:98%;height:12vw;top:2vw}h1{font-size:12vw}h1:before,h1:after{display:none}}
+
