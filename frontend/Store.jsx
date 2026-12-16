@@ -3,6 +3,7 @@ import {ShoppingBag,UserRound,ArrowDown,ShoppingCart,ListChecks,QrCode,Concierge
 import {products as catalog} from './data'
 const products=[...catalog].sort((a,b)=>(a.tile??Infinity)-(b.tile??Infinity))
 import cookies from './hero.webp'
+import mobileCookies from './hero-small.webp'
 import mascot from './mascot.webp'
 import '@fontsource/fraunces/latin-900.css'
 import '@fontsource-variable/dm-sans/index.css'
@@ -11,12 +12,12 @@ import './store.css'
 export function Header({open,count,about,available}){
  const [show,set]=useState(false)
  return <>
- <div className="announce"><div><span>Freshly Baked Happiness</span><span>Made with Love in Mumbai</span><span>Your Favourite Sweet Treats</span><span>{available?'Order Your Cravings Today!':'Orders open at 10 AM IST'}</span></div></div>
+ <div className="announce"><div>{[0,1].map(copy=><div className="ticker" key={copy} aria-hidden={!!copy}><span>Freshly Baked Happiness</span><span>Made with Love in Mumbai</span><span>Your Favourite Sweet Treats</span><span>{available?'Order Your Cravings Today!':'Orders open at 10 AM IST'}</span></div>)}</div></div>
  <header className="topbar">
  <a href="#" className="logo">CraveClub.</a>
  <div className={'links '+(show?'visible':'')} onClick={()=>set(false)}>
  <a className={!about?'current':''} href="#">Home</a><a href="#menu">Our Menu</a><a className={about?'current':''} href="#about">About</a>
- {about&&<><a href="#videos" onClick={e=>{e.preventDefault();document.querySelector('#videos')?.scrollIntoView()}}>Videos</a><a href="#contact" onClick={e=>{e.preventDefault();document.querySelector('#contact')?.scrollIntoView()}}>Contact</a></>}
+ {about&&<><a href="#videos" onClick={e=>{e.preventDefault();document.querySelector('#videos')?.scrollIntoView()}}>Reels</a><a href="#contact" onClick={e=>{e.preventDefault();document.querySelector('#contact')?.scrollIntoView()}}>Instagram</a></>}
  </div>
  <button id="cart" aria-label={'Cart, '+count+' items'} onClick={()=>{set(false);open()}}><ShoppingBag strokeWidth={1.7}/><b>{count}</b></button>
  <a className="owner" href="#admin" target="_blank" rel="noopener"><UserRound size={16} strokeWidth={3}/> Owner</a>
@@ -28,7 +29,7 @@ function Rays(){
 }
 export function Hero(){
  return <section className="sun"><div className="heroBox">
- <img className="cookieStack" src={cookies} fetchPriority="high" alt="Gooey chocolate chunk cookies with the CraveClub cookie chef"/>
+ <img className="cookieStack" src={cookies} srcSet={mobileCookies+" 840w, "+cookies+" 1586w"} sizes="(max-width:740px) 100vw, 61vw" width="1586" height="992" fetchPriority="high" alt="Gooey chocolate chunk cookies with the CraveClub cookie chef"/>
  <div className="slogan"><div className="club"><span>✳</span> THE GOOD MOOD FOOD CLUB</div>
  <h1>CRAVING <Rays/><br/>SOMETHING<br/><em>SWEET?</em></h1>
  <p>Little treats. Big feelings. Baked with love.</p>
@@ -77,6 +78,6 @@ export function Footer({available,onReviews}){
  <div><b>Get in Touch</b><a href="#about">Meet the baker ↗</a><span><MapPin/> Mumbai, Maharashtra</span></div>
  <div><b>Bakery Hours</b><span><Clock/> Mon – Sun</span>10:00 AM – 8:00 PM IST<small>{available?'Open for orders':'Ordering closed'}</small></div>
  <div><b>Sweet Words</b><button onClick={onReviews}>Reviews ↗</button></div>
- </div><div className="copyright"><a href="#ordering">How to order</a><span>Made with ♥ in Mumbai, India</span></div></footer>
+ </div><div className="copyright"><a href="#ordering">How to order</a><small>made by dheershrivastava</small></div></footer>
 }
 

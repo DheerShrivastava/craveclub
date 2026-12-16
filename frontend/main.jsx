@@ -26,10 +26,16 @@ function App({about}){
  const [quotes,review]=useState(false)
  const [available,setAvailable]=useState(()=>accepting())
  useEffect(()=>{
-  const sync=()=>setAvailable(accepting())
-  const timer=setInterval(sync,1000)
+  let timer
+  function sync(){
+   clearTimeout(timer)
+   const now=Date.now()
+   setAvailable(accepting(now))
+   timer=setTimeout(sync,60000-now%60000)
+  }
+  sync()
   document.addEventListener('visibilitychange',sync)
-  return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',sync)}
+  return ()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',sync)}
  },[])
  const [open,setOpen]=useState(resume)
  const [basket,setBasket]=useState(()=>{
