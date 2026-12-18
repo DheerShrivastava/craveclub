@@ -1,3 +1,4 @@
+import {schedule} from './preorder'
 import WhatsApp from './WhatsApp.jsx'
 import React,{useState,useEffect} from 'react'
 import {api} from './api'
@@ -16,9 +17,10 @@ function Analysis({orders}){
  return <div className="stats"><section><small>BUSIEST HOUR · IST</small><h3>{peak?peak[0]+':00 – '+peak[0]+':59':'—'}</h3><p>{peak?.[1]||0} orders</p>All submitted orders</section>
  <section><h3>Top 5 bakes</h3>{ranked(sales).slice(0,5).map(([name,n])=><p key={name}>{name} <b>{n} sold</b><meter value={n} max={ranked(sales)[0][1]}/></p>)}{!orders.length&&'No orders yet'}</section></div>
 }
+const separateDelivery=o=>o.preorder&&o.mode==='Delivery'
 function downloadCSV(rows){
- const records=[['Order ID','Date','Name','Phone','Mode','Total INR','UPI reference','payment_done','delivery_done'],
- ...rows.map(o=>[o.ref||o.id.slice(0,8),day(o.created),o.name,o.phone,o.mode,o.total,o.txn,o.status>=1?'Yes':'No',o.delivery_done?'Yes':'No'])]
+ const records=[['Order ID','Date','Name','Phone','Mode','Total INR','UPI reference','payment_done','delivery_done','Ready from IST','Coupon','Discount INR','Free item','Courier','Delivery charge INR','Delivery paid'],
+ ...rows.map(o=>[o.ref||o.id.slice(0,8),day(o.created),o.name,o.phone,o.mode,o.total,o.txn,o.status>=1?'Yes':'No',o.delivery_done?'Yes':'No',o.due?schedule(o.due):'',o.coupon||'',o.discount||0,o.gift||'',o.courier_name||'',o.delivery_charge||'',separateDelivery(o)?(o.delivery_payment_done?'Yes':'No'):''])]
  const cell=value=>'"'+String(value).replace(/^([\s]*[=+@-])/,"'$1").replaceAll('"','""')+'"'
  const url=URL.createObjectURL(new Blob(['\ufeff'+records.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}))
  const a=document.createElement('a')
@@ -40,17 +42,46 @@ ${update}
 
 *Your Order Details*
 Order ID: #${ref}
-Order: ${items}
+Order: ${items}${o.coupon?'\n'+benefit(o):''}
 Total Amount: ₹${o.total.toLocaleString('en-IN')}
 Order Type: ${o.mode}
 Payment Status: ${paid?'Confirmed ✅':'Verification pending'}
 
-We'll keep you updated once your order is ready for pickup or delivery.
+${o.due?timing(o):''}${separateDelivery(o)?' Delivery is separate. We’ll WhatsApp the courier fare for payment before dispatch.':''}\nWe'll keep you updated once your order is ready for pickup or delivery.
 
 Thank you for supporting our small business. We can't wait to make your day a little sweeter!
 
 With love,
 *Team Craveclub* 🧁`
+}
+function benefit(o){
+ return o.coupon+' · '+(o.gift?'Free 1 × '+o.gift:'₹'+o.discount+' off')
+}
+function timing(o){
+ return (o.mode==='Pickup'?'Pickup':'Dispatch')+' from '+schedule(o.due)
+}
+function Notes({o}){
+ return <>{o.coupon&&<strong className="benefit">{benefit(o)}</strong>}{o.due&&<small>{timing(o)}</small>}
+ {separateDelivery(o)&&<small>Delivery · {o.delivery_charge?'₹'+o.delivery_charge+(o.delivery_payment_done?' paid':' pending'):'fare pending'}</small>}</>
+}
+function Delivery({o,advance,busy}){
+ const [fare,setFare]=useState(o.delivery_charge||'')
+ const [courier,setCourier]=useState(o.courier_name||'Uber')
+ if(!separateDelivery(o)||!o.status)return null
+ const charge=Number(fare)
+ const saved=o.delivery_charge===charge&&o.courier_name===courier
+ if(o.delivery_payment_done)return <p>{o.courier_name} · Delivery payment confirmed ₹{o.delivery_charge}</p>
+ const message='Hi '+o.name+'! 🍰 Your CraveClub order #'+o.ref+' is scheduled for dispatch from '+schedule(o.due)+'. The '+courier+' fare is ₹'+fare+'. Please confirm and pay ₹'+charge+' separately via UPI before dispatch. Thank you! 🤍'
+ return <div className="shipping"><b>Delivery payment</b>
+ <label>Courier<select value={courier} onChange={e=>setCourier(e.target.value)}><option>Uber</option><option>Rapido</option></select></label>
+ <label>Courier fare (₹)<input type="number" min="1" step="1" value={fare} onChange={e=>setFare(e.target.value)}/></label>
+ <p>Delivery total ₹{charge}</p>
+ {saved?<><WhatsApp phone={o.phone} message={message} label="Request delivery payment"/>
+ <button disabled={busy} onClick={()=>advance(o,'delivery-paid',{charge,courier})}>Confirm delivery payment</button></>:<button disabled={busy||!Number.isSafeInteger(charge)||charge<=0} onClick={()=>advance(o,'fare',{charge,courier})}>Save delivery charge</button>}
+ </div>
+}
+function blocked(o){
+ return !!(o.status&&o.due&&(Date.parse(o.due)>Date.now()||separateDelivery(o)&&!o.delivery_payment_done))
 }
 function HistoryRow({o,advance,busy}){
  const [expanded,toggle]=useState(false)
@@ -61,17 +92,17 @@ function HistoryRow({o,advance,busy}){
    <th scope="row"><button className="orderRef" aria-expanded={expanded} onClick={()=>toggle(!expanded)}>
     <span aria-hidden="true">{expanded?'−':'+'}</span>#{ref}</button><small>{time} IST</small></th>
    <td><b>{o.name}</b><small><a href={'tel:+91'+o.phone}>+91 {o.phone}</a></small></td>
-   <td>{o.items.map(i=><div key={i.name}>{i.qty} × {i.name}</div>)}</td>
+   <td>{o.items.map(i=><div key={i.name}>{i.qty} × {i.name}</div>)}<Notes o={o}/></td>
    <td>{o.mode}<small>{o.area}</small></td>
    <td className="money">₹{o.total.toLocaleString('en-IN')}</td>
    <td><span className={o.status?'flag good':'flag'}>{o.status?'Paid':'Pending'}</span><small>{o.txn}</small></td>
-   <td>{o.delivery_done?<span className="flag good">Done ✓</span>:<button disabled={busy} onClick={()=>advance(o)}>{o.status?'Mark as done':'Confirm payment'}</button>}</td>
+   <td>{o.delivery_done?<span className="flag good">Done ✓</span>:<button disabled={busy||blocked(o)} onClick={()=>advance(o)}>{o.status?'Mark as done':'Confirm payment'}</button>}</td>
   </tr>
   {expanded&&<tr className="extra"><td colSpan={7}><div>
    <div><b>{o.mode==='Pickup'?'Bakery pickup':'Delivery address'}</b><p>{o.address||'Collect at the bakery'}</p>
     {o.items.map(i=><div key={i.name}>{i.qty} × {i.name} · ₹{i.qty*i.price}</div>)}
    </div>
-   <WhatsApp phone={o.phone} message={draftMessage(o)}/>
+   <Delivery key={o.delivery_charge+o.courier_name} {...{o,advance,busy}}/><WhatsApp phone={o.phone} message={draftMessage(o)}/>
   </div></td></tr>}
  </>
 }
@@ -94,8 +125,9 @@ function Ticket({o,advance,busy}){
  <h3>{o.name}</h3><a href={'tel:+91'+o.phone}>+91 {o.phone}</a>
  <p>{o.mode}{o.area&&' · '+o.area+' · '+o.address}</p>
  <div className="bill">{o.items.map(i=><div className="row" key={i.name}>{i.qty} × {i.name}<b>₹{i.price*i.qty}</b></div>)}<div className="row">Total <b>₹{o.total}</b></div></div>
+ <Notes o={o}/><Delivery key={o.delivery_charge+o.courier_name} {...{o,advance,busy}}/>
  <p>UPI ref · {o.txn}</p>
- {!o.delivery_done&&<button disabled={busy} className="wide" onClick={()=>advance(o)}>{o.status?'Mark as done':'Confirm payment'}</button>}
+ {!o.delivery_done&&<button disabled={busy||blocked(o)} className="wide" onClick={()=>advance(o)}>{o.status?'Mark as done':'Confirm payment'}</button>}
  <WhatsApp phone={o.phone} message={message}/></section>
 }
 export default function Admin(){
@@ -119,17 +151,20 @@ export default function Admin(){
  const timer=setInterval(()=>{if(!document.hidden)refresh()},30000)
  return ()=>clearInterval(timer)
  },[token])
- async function advance(o){
+ async function advance(o,action,args){
+ if(action==='delivery-paid'&&!window.confirm('Verified ₹'+args.charge+' for delivery in your bank?'))return
+ if(!action){
  if(!window.confirm(o.status?'Mark this order as done?':'Have you verified ₹'+o.total+' in your bank or UPI app?'))return
+ }
  wait(true)
- try{await api(o.status===2?'handoff':'status',{id:o.id,status:o.status+1},token);await refresh()}catch(e){warn(e.message)}finally{wait(false)}
+ try{await api(action||(o.status===2?'handoff':'status'),{id:o.id,status:o.status+1,...args},token);await refresh()}catch(e){warn(e.message)}finally{wait(false)}
  }
  const today=day(Date.now())
  const [query,search]=useState('')
  const needle=query.toLowerCase().trim().replace(/^#/,'')
  const groups=Object.groupBy((orders||[]).filter(o=>{
-  if(tab===0&&day(o.created)!==today)return false
-  return [o.ref||o.id.slice(0,8),o.name,o.phone,o.txn,o.address,o.area,o.mode,day(o.created),...o.items.map(i=>i.name)].some(v=>v?.toLowerCase().includes(needle)) ||
+  if(tab===0&&day(o.created)!==today&&!(o.due&&day(o.due)===today))return false
+  return [o.ref||o.id.slice(0,8),o.name,o.phone,o.txn,o.coupon,o.gift,o.address,o.area,o.mode,day(o.created),...o.items.map(i=>i.name)].some(v=>v?.toLowerCase().includes(needle)) ||
    (/^[+0-9 ()-]+$/.test(needle)&&('91'+o.phone).includes(needle.replace(/[^0-9]/g,'')))
  }),o=>day(o.created))
  return <main className="desk">
@@ -140,9 +175,10 @@ export default function Admin(){
  <button disabled={busy} className="wide">{busy?'Signing in…':'Sign in →'}</button></form>:<>
  <div className="row"><h3>Order desk</h3><button onClick={refresh}>Refresh ↻</button></div>
  <nav>{['Today’s orders','All orders','Analysis'].map((t,i)=><button key={i} aria-pressed={tab===i} onClick={()=>select(i)}>{t}</button>)}</nav>
+ {tab===0&&<p>Placed today or due today · IST</p>}
  {tab!==2&&<input type="search" className="orderSearch" aria-label="Search orders" placeholder="Search ID, name, phone, item or UPI reference" value={query} onChange={e=>search(e.target.value)}/>}
  {tab!==2&&orders&&<button disabled={!Object.keys(groups).length} onClick={()=>downloadCSV(Object.values(groups).flat())}>Download CSV ↓</button>}
- {!orders?<p>Loading orders…</p>:tab===2?<Analysis orders={orders}/>:Object.keys(groups).length?tab===1?<><p className="tableHint">Select an order ID for the address, item prices and WhatsApp draft.</p><History groups={groups} advance={advance} busy={busy}/></>:Object.entries(groups).map(([key,list])=><div key={key}><p>{date(list[0].created,{weekday:'long'})} · {key} · {list.length} orders</p><div className="tickets">{list.map(o=><Ticket key={o.id} o={o} advance={advance} busy={busy}/>)}</div></div>):<p>No orders {tab===0?'today':'yet'}.</p>}
+ {!orders?<p>Loading orders…</p>:tab===2?<Analysis orders={orders}/>:Object.keys(groups).length?tab===1?<><p className="tableHint">Select an order ID for delivery charges, payment and WhatsApp.</p><History groups={groups} advance={advance} busy={busy}/></>:Object.entries(groups).map(([key,list])=><div key={key}><p>{date(list[0].created,{weekday:'long'})} · {key} · {list.length} orders</p><div className="tickets">{list.map(o=><Ticket key={o.id} o={o} advance={advance} busy={busy}/>)}</div></div>):<p>No orders {tab===0?'today':'yet'}.</p>}
  </>}
  </main>
 }

@@ -5,7 +5,9 @@
 .choices button{flex:1}
 .choices [aria-pressed=false]{background:#ffe1a5;color:var(--dark)}
 .plain,.plain:hover{display:block;background:none;color:var(--red);text-align:center;font-size:14px;margin:16px auto 0;padding:6px}
-.qr{display:block;width:min(100%,260px);margin:20px auto}
+.qr{display:block;width:min(100%,336px);margin:16px auto;border-radius:18px}
+.qrHelp{text-align:center;font-size:14px}
+.qrHelp a{display:block;text-decoration:underline;margin:6px auto 18px}
 .amount{font:32px Bell;color:var(--red)}
 button:disabled{opacity:.55;cursor:wait}
 [role=alert]{color:#982112}
@@ -57,3 +59,14 @@ meter::-webkit-meter-optimum-value{background:var(--red)}
 .extra>td>div{width:calc(100cqw - 40px);display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:space-between}
 .extra .wa{margin:0;max-width:330px}
 @container(max-width:700px){.history th[scope=row]{width:135px;max-width:135px}.history th[scope=row]{box-shadow:3px 0 5px #5d291512}}
+
+.preNote,.shipping{background:#fff0ce;border-radius:16px;padding:14px 16px;margin:16px 0;line-height:1.5;font-size:14px;color:#521c0c}
+.checkout .offers{border:0;padding:0;margin:18px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
+.offers legend{margin-bottom:10px;font-weight:800}
+.checkout .offers button{display:grid;gap:4px;align-content:start;text-align:left;font-size:13px;border-radius:12px;padding:12px 9px;background:#fff2d9;color:#542111;border:1px dashed #c99e71;white-space:normal}
+.checkout .offers button:disabled{opacity:.73;cursor:default}
+.checkout .offers button[aria-pressed=true]{background:#60210d;color:white}
+.priceNote,.benefit{display:block;padding:10px 0;color:#912c13}
+.shipping label,.shipping select,.shipping input{display:block;width:100%;margin:6px 0;font:inherit}
+.shipping select,.shipping input{background:white;border:1px solid tan;border-radius:10px;padding:9px;color:#521c0c}
+.desk button:disabled{opacity:.55;cursor:default}

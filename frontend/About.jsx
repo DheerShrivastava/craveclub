@@ -6,39 +6,61 @@ import portrait from './scrapbook.webp'
 import './about.css'
 
 const instagram='https://www.instagram.com/craveclub_byishika/'
-// Public reels ranked by observed plays. Interleave the rows so the leaders appear together.
+// Public reels ranked by observed plays.
 const reels=['DgeKSKGIa6o','DgVcry8tGq5','DfysaFHNk0G','DgVfvp_tik4','DfiDhDXNE7a','DgQGMVnt-ld',
  'DgaMFvwKzwk','DgQQ8LptyLq','DgiKPNyoEw3','DgiJ41QI2p9','DgiJTA6tjAO','DgxnwggN22N']
 function Still({id}){
  return <span className="still" style={{backgroundPosition:(id%3*50)+'% '+Math.floor(id/3)*50+'%'}}/>
 }
-function Reel({id,copy}){
- const ref=useRef(null)
- const [near,setNear]=useState(false)
+// Public HTTPS video URLs only. Never put credentials or private links here.
+const hostedVideos={
+ // DgeKSKGIa6o: 'https://example.com/reels/cookie.mp4',
+}
+const source=id=>hostedVideos[id]
+const ordered=[...reels].sort((a,b)=>Number(!!source(b))-Number(!!source(a)))
+function Reel({id,copy,playing}){
+ const ref=useRef(null),video=useRef(null)
+ const [visible,setVisible]=useState(false)
+ const [failed,fail]=useState(false)
  const url='https://www.instagram.com/reel/'+id+'/'
+ const src=source(id)
  useEffect(()=>{
-  const observer=new IntersectionObserver(([entry])=>setNear(entry.isIntersecting),{rootMargin:'160px'})
+  const observer=new IntersectionObserver(([entry])=>setVisible(entry.isIntersecting))
   observer.observe(ref.current)
   return ()=>observer.disconnect()
  },[])
+ useEffect(()=>{
+  const el=video.current
+  if(!el)return
+  if(!playing||!visible){el.pause();return}
+  el.muted=true
+  el.play().catch(e=>{if(e.name!=='AbortError')fail(true)})
+ },[playing,visible])
  return <div className="clip" ref={ref}>
-  {near&&<iframe scrolling="no" title="CraveClub on Instagram" src={url+'embed/'} tabIndex={-1} aria-hidden="true" loading="lazy"/>}
-  <a href={url} target="_blank" rel="noopener noreferrer" tabIndex={copy?-1:0} aria-label={'Watch CraveClub reel '+(reels.indexOf(id)+1)+' on Instagram'}><span aria-hidden="true">&#8599;</span></a>
+  {visible&&(src&&!failed?
+   <video ref={video} muted loop playsInline autoPlay={playing} src={src} onError={()=>fail(true)} aria-hidden="true"/>:
+   <iframe scrolling="no" title="CraveClub on Instagram" src={url+'embed/'} tabIndex={-1} aria-hidden="true" loading="lazy"/>)}
+  <a href={url} target="_blank" rel="noopener noreferrer" tabIndex={copy?-1:0} aria-label={'Watch CraveClub reel '+(reels.indexOf(id)+1)+' on Instagram'}><span aria-hidden="true">↗</span></a>
  </div>
 }
 function Gallery(){
+ const lane=useRef(null)
  const [paused,setPaused]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)
- return <section id="videos" className={paused?'paused':''}>
+ const [shown,setShown]=useState(false)
+ useEffect(()=>{
+  const observer=new IntersectionObserver(([entry])=>setShown(entry.isIntersecting))
+  observer.observe(lane.current)
+  return ()=>observer.disconnect()
+ },[])
+ const playing=shown&&!paused
+ return <section id="videos" className={playing?'':'paused'}>
   <h2>From the kitchen</h2>
   <div className="tools"><a href={instagram+'reels/'} target="_blank" rel="noopener noreferrer">Instagram Reels ↗</a><button onClick={()=>setPaused(!paused)}>{paused?'▶ Play':'Ⅱ Pause'} carousel</button></div>
-  {[0,1,2].map(row=>{
-   const items=reels.filter((_,i)=>i%3===row)
-   return <div className="lane" key={row}><div className="track">
-    {[0,1].map(copy=><div className="reelGroup" key={copy} aria-hidden={!!copy}>
-     {items.map(id=><Reel key={id} id={id} copy={copy}/>)}
-    </div>)}
-   </div></div>
-  })}
+  <div ref={lane} className="lane"><div className="track">
+   {[0,1].map(copy=><div className="reelGroup" key={copy} aria-hidden={!!copy}>
+    {ordered.map(id=><Reel key={id} id={id} copy={copy} playing={playing}/>)}
+   </div>)}
+  </div></div>
  </section>
 }
 function Scrapbook(){

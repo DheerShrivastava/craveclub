@@ -1,0 +1,78 @@
+
+dialog.checkout{width:min(1100px,96vw);height:auto;max-height:94dvh;margin:auto;padding:clamp(18px,3vw,40px);border-radius:24px;background:#fffdf8;font:500 15px/1.45 'DM Sans Variable',sans-serif;color:#502216;overscroll-behavior:contain}
+.checkout::backdrop{background:#28120599}
+.checkout #close,.checkout .removeLine{color:var(--dark);background:transparent;font-size:22px}
+.checkout h3{font:900 clamp(28px,4vw,40px)/1.1 Fraunces,Georgia,serif;margin:0 0 16px}
+.stepsBar{display:flex;gap:24px;list-style:none;padding:0;margin:0 0 26px;font-weight:700;color:#866c60}
+.stepsBar li{padding-bottom:5px}
+.stepsBar [aria-current]{color:#63240f;border-bottom:3px solid #ffad42}
+.purchase{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,32%);gap:24px;align-items:start}
+.columns{display:grid;grid-template-columns:minmax(0,1fr) 60px 104px 72px;gap:8px;align-items:center;padding:16px 12px;text-align:center}
+.columns>:first-child{text-align:left}
+.columns>:last-child{text-align:right}
+.productLine,.reviewContact{border-bottom:1px solid #eadfd5}
+.checkout .legend,.purchaseMain h4{background:#ffcb69;border-radius:10px;padding-block:12px;font-weight:800}
+.legend span:first-child{padding-left:28px}
+.productInfo{display:flex;gap:10px;align-items:center}
+.productInfo small{display:block;color:#775f51;margin-top:4px}
+.checkout .removeLine{padding:5px 0;width:18px;flex:none}
+.checkout .photo{background-color:#fff0d4}
+.checkout .qty{border-radius:9px;justify-content:space-between;border:1px solid #dfcec2}
+.checkout .qty button{padding:6px 11px}
+.couponBar{display:flex;align-items:center;gap:10px}
+.couponBar{margin:18px 0 10px;align-items:flex-start;justify-content:space-between}
+.checkout .couponBar button,.checkout .wide,.checkout .choices [aria-pressed=true]{background:#54200d;color:white;font-weight:700;border-radius:10px}
+.checkout .couponBar button{white-space:nowrap;padding:14px}
+.checkout .couponBar .erase{background:none;color:inherit;text-decoration:underline}
+.checkout .offers{margin-bottom:0}
+.checkout .offers button{font-size:14px}
+.checkout .offers button:hover:enabled{border-color:#672209}
+.checkout .offers b{letter-spacing:.04em}
+.billBox{padding:22px;border:1px solid #e8dbce;border-radius:16px;background:white;box-shadow:0 6px 26px #67310d09;position:sticky;top:0}
+.checkout h4{margin:0 0 18px;font-size:18px;padding:0 0 16px;border-bottom:1px solid #ede3d8}
+.checkout .purchaseMain h4{padding:12px 16px}
+.billBox .priceNote{display:flex;border-top:1px solid #eadfd5;color:inherit;font-size:20px;padding-top:16px}
+.billBox .preNote{font-size:13px}
+.billBox .wide{margin:0;padding:14px 6px}
+.reviewContact{margin:18px 0;overflow-wrap:anywhere}
+.freeBake,.checkout [role=status]{color:#376533;font-weight:700}
+.checkout .plain{font-weight:600;color:#85351b}
+@media(min-width:800px) and (max-width:1000px){
+dialog.checkout{padding:20px;font-size:14px}
+.purchase{grid-template-columns:minmax(0,1fr) 245px;gap:16px}
+.billBox{padding:15px}
+.columns{grid-template-columns:minmax(0,1fr) 46px 88px 58px;gap:5px;padding-inline:6px}
+.productInfo{gap:6px}
+.checkout .photo{width:46px}
+.checkout .qty button{padding:5px 8px}
+.checkout .couponBar button{padding:12px 8px}
+}
+@media(max-width:799px){
+.purchase{grid-template-columns:1fr}
+.billBox{position:static}
+}
+@media(max-width:620px){
+dialog.checkout{width:100%;height:100dvh;max-height:100dvh;border-radius:0;padding:18px 14px;font-size:14px}
+.stepsBar{gap:16px;font-size:13px}
+.checkout .columns{grid-template-columns:1fr 106px 1fr;padding:12px 3px}
+.columns>:first-child{grid-column:1/-1}
+.legend span:first-child{display:none}
+.columns>:nth-child(2){text-align:left}
+.checkout .legend{padding:10px}
+.productInfo{padding-bottom:6px}
+.couponBar{flex-wrap:wrap;gap:0;margin-bottom:0}
+.checkout .couponBar button{padding:12px 10px}
+.checkout .offers button{font-size:13px}
+.checkout .billBox{padding:16px}
+}
+
+.couponDrop{flex:1;min-width:0}
+.couponDrop summary{display:flex;align-items:center;gap:10px;width:fit-content;cursor:pointer;background:#54200d;color:white;padding:11px 16px;border-radius:12px;font-weight:700}
+.couponDrop summary::-webkit-details-marker{display:none}
+.couponDrop summary b{background:#ffcb69;color:#502216;padding:2px 7px;border-radius:20px;font-size:13px}
+.couponDrop summary:after{content:'';width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:-4px 2px 0 4px}
+.couponDrop[open] summary:after{transform:rotate(225deg);margin-top:4px}
+.checkout .couponDrop .offers{grid-template-columns:1fr;gap:5px;margin-top:8px}
+.checkout .couponDrop .offers button{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;padding:12px}
+.checkout .removeOffer{color:#32602f;background:#edf5e5;font-size:13px;padding:8px 12px}
+@media(max-width:480px){.checkout .couponBar .erase{padding-inline:4px}.couponDrop summary{padding-inline:10px;gap:6px}}

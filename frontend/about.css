@@ -1,4 +1,11 @@
-.diary{overflow:clip}
+.diary{width:min(100%,525px);margin:auto;overflow:clip;background:#fff8ef}
+body:has(.diary){background:#faf8f5}
+main.diary h2{font-size:clamp(26px,7.6vw,40px)}
+main.diary .thanks{font-size:clamp(21px,5.5vw,29px);padding:24px 3%}
+main.diary .book{width:96%;overflow:hidden}
+.diary .tools{gap:10px;flex-wrap:wrap;margin:14px 0 18px}
+.diary #videos{padding-top:12px}
+.clip video{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
 
 .word{font:400 clamp(24px,3vw,44px)/1 Bell;color:var(--red);letter-spacing:-.05em;margin-right:auto}
 .still{display:block;background:url('./bakes.webp') no-repeat;background-size:303%;width:100%;aspect-ratio:1}
@@ -7,9 +14,7 @@
 .tools button{padding:9px 15px}
 .lane{overflow:hidden;scrollbar-width:none;margin:14px 0}
 .track,.reelGroup{display:flex;width:max-content}
-.track{animation:roll 45s linear infinite}
-.lane:nth-of-type(3) .track{animation-direction:reverse;animation-duration:53s}
-.lane:last-of-type .track{animation-delay:-14s}
+.track{animation:roll 115s linear infinite}
 @keyframes roll{to{transform:translateX(-50%)}}
 .paused .lane{overflow:auto}.paused .track,.track:hover{animation-play-state:paused}
 .lane:has(:focus-visible) .track{animation:none}
@@ -64,7 +69,7 @@ footer .word,footer .networks>*{color:#ffdb89}
 .coffee{right:6%;bottom:3%;color:#ffdf78}
 
 
-.clip{position:relative;overflow:hidden;width:max(220px,25vw);aspect-ratio:4/5;background:var(--dark);border-radius:20px}
+.clip{position:relative;overflow:hidden;width:clamp(195px,55vw,245px);aspect-ratio:9/15;background:var(--dark);border-radius:20px}
 .clip iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
 .clip a{position:absolute;inset:0;display:flex;align-items:end;justify-content:end;padding:10px}
 .clip a span{display:grid;place-items:center;background:var(--dark);color:white;width:30px;height:30px;border-radius:50%}
@@ -72,7 +77,7 @@ footer .word,footer .networks>*{color:#ffdb89}
 .diary #contact{display:flex;justify-content:center;padding:32px 0}
 #contact a{display:flex;gap:10px;align-items:center;color:inherit}
 #contact a:hover,.tools a:hover{text-decoration:underline}
-@media(max-width:1279px){.clip iframe{width:145%;height:145%;transform-origin:top left;transform:scale(.69)}}
+.clip iframe{width:160%;height:160%;transform-origin:top left;transform:scale(.625)}
 
 .diary #contact{flex-direction:column;align-items:center;gap:0}
 
