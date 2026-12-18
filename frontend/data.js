@@ -15,7 +15,9 @@ const menu=[
  ...[[21,'250 g',350],[22,'500 g',699],[23,'1 kg',1199]].map(([id,size,price])=>
    [id,'Chocolate Chip Butter Cake · '+size,'Butter Cake',price,size,'Belgian milk and dark chocolate chips.',0])
 ].map(([id,name,type,price,size,description,previewTile])=>({id,name,type,price,size,description,previewTile}))
-const products=menu
+const cakePhotos=['butter','batter','chips']
+const photos={9:['nutella'],15:['assorted'],16:['assorted'],18:['sea-salt'],19:['triple'],21:cakePhotos,22:cakePhotos,23:cakePhotos}
+const products=menu.map(p=>({...p,images:photos[p.id]?.map(name=>'/products/'+name+'.webp')}))
 const reviews=[
  ['The cookies were still a little warm when I picked them up. We finished half the box on the way home.','Ananya S.'],
  ['The cherry cake made my sister’s birthday. Light sponge, just enough cream, and every single cherry was claimed.','Riya M.'],

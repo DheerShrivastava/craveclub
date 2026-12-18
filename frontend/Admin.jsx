@@ -19,8 +19,8 @@ function Analysis({orders}){
 }
 const separateDelivery=o=>o.preorder&&o.mode==='Delivery'
 function downloadCSV(rows){
- const records=[['Order ID','Date','Name','Phone','Mode','Total INR','UPI reference','payment_done','delivery_done','Ready from IST','Coupon','Discount INR','Free item','Courier','Delivery charge INR','Delivery paid'],
- ...rows.map(o=>[o.ref||o.id.slice(0,8),day(o.created),o.name,o.phone,o.mode,o.total,o.txn,o.status>=1?'Yes':'No',o.delivery_done?'Yes':'No',o.due?schedule(o.due):'',o.coupon||'',o.discount||0,o.gift||'',o.courier_name||'',o.delivery_charge||'',separateDelivery(o)?(o.delivery_payment_done?'Yes':'No'):''])]
+ const records=[['Order ID','Date','Name','Phone','Mode','Total INR','UPI reference','payment_done','delivery_done','Ready from IST','Coupon','Discount INR','Free item','Delivery charge INR','Delivery paid'],
+ ...rows.map(o=>[o.ref||o.id.slice(0,8),day(o.created),o.name,o.phone,o.mode,o.total,o.txn,o.status>=1?'Yes':'No',o.delivery_done?'Yes':'No',o.due?schedule(o.due):'',o.coupon||'',o.discount||0,o.gift||'',o.delivery_charge||'',separateDelivery(o)?(o.delivery_payment_done?'Yes':'No'):''])]
  const cell=value=>'"'+String(value).replace(/^([\s]*[=+@-])/,"'$1").replaceAll('"','""')+'"'
  const url=URL.createObjectURL(new Blob(['\ufeff'+records.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}))
  const a=document.createElement('a')
@@ -47,7 +47,7 @@ Total Amount: ₹${o.total.toLocaleString('en-IN')}
 Order Type: ${o.mode}
 Payment Status: ${paid?'Confirmed ✅':'Verification pending'}
 
-${o.due?timing(o):''}${separateDelivery(o)?' Delivery is separate. We’ll WhatsApp the courier fare for payment before dispatch.':''}\nWe'll keep you updated once your order is ready for pickup or delivery.
+${o.due?timing(o):''}${separateDelivery(o)?' Delivery is separate. We’ll WhatsApp the delivery charge for payment before dispatch.':''}\nWe'll keep you updated once your order is ready for pickup or delivery.
 
 Thank you for supporting our small business. We can't wait to make your day a little sweeter!
 
@@ -66,22 +66,20 @@ function Notes({o}){
 }
 function Delivery({o,advance,busy}){
  const [fare,setFare]=useState(o.delivery_charge||'')
- const [courier,setCourier]=useState(o.courier_name||'Uber')
  if(!separateDelivery(o)||!o.status)return null
  const charge=Number(fare)
- const saved=o.delivery_charge===charge&&o.courier_name===courier
- if(o.delivery_payment_done)return <p>{o.courier_name} · Delivery payment confirmed ₹{o.delivery_charge}</p>
- const message='Hi '+o.name+'! 🍰 Your CraveClub order #'+o.ref+' is scheduled for dispatch from '+schedule(o.due)+'. The '+courier+' fare is ₹'+fare+'. Please confirm and pay ₹'+charge+' separately via UPI before dispatch. Thank you! 🤍'
+ const saved=o.delivery_charge===charge
+ if(o.delivery_payment_done)return <p>Delivery payment confirmed ₹{o.delivery_charge}</p>
+ const message='Hi '+o.name+'! 🍰 Your CraveClub order #'+o.ref+' is scheduled for dispatch from '+schedule(o.due)+'. Please confirm and pay the delivery charge of ₹'+charge+' separately via UPI before dispatch. Thank you! 🤍'
  return <div className="shipping"><b>Delivery payment</b>
- <label>Courier<select value={courier} onChange={e=>setCourier(e.target.value)}><option>Uber</option><option>Rapido</option></select></label>
- <label>Courier fare (₹)<input type="number" min="1" step="1" value={fare} onChange={e=>setFare(e.target.value)}/></label>
+ <label>Delivery charge (₹)<input type="number" min="1" step="1" value={fare} onChange={e=>setFare(e.target.value)}/></label>
  <p>Delivery total ₹{charge}</p>
- {saved?<><WhatsApp phone={o.phone} message={message} label="Request delivery payment"/>
- <button disabled={busy} onClick={()=>advance(o,'delivery-paid',{charge,courier})}>Confirm delivery payment</button></>:<button disabled={busy||!Number.isSafeInteger(charge)||charge<=0} onClick={()=>advance(o,'fare',{charge,courier})}>Save delivery charge</button>}
+ {saved?<><WhatsApp orderId={o.id+'-delivery-'+charge} phone={o.phone} message={message} label="Request delivery payment"/>
+ <button disabled={busy} onClick={()=>advance(o,'delivery-paid',{charge})}>Confirm delivery payment</button></>:<button disabled={busy||!Number.isSafeInteger(charge)||charge<=0} onClick={()=>advance(o,'fare',{charge})}>Save delivery charge</button>}
  </div>
 }
 function blocked(o){
- return !!(o.status&&o.due&&(Date.parse(o.due)>Date.now()||separateDelivery(o)&&!o.delivery_payment_done))
+ return !!(o.status&&separateDelivery(o)&&!o.delivery_payment_done)
 }
 function HistoryRow({o,advance,busy}){
  const [expanded,toggle]=useState(false)
@@ -102,7 +100,7 @@ function HistoryRow({o,advance,busy}){
    <div><b>{o.mode==='Pickup'?'Bakery pickup':'Delivery address'}</b><p>{o.address||'Collect at the bakery'}</p>
     {o.items.map(i=><div key={i.name}>{i.qty} × {i.name} · ₹{i.qty*i.price}</div>)}
    </div>
-   <Delivery key={o.delivery_charge+o.courier_name} {...{o,advance,busy}}/><WhatsApp phone={o.phone} message={draftMessage(o)}/>
+   <Delivery key={o.delivery_charge} {...{o,advance,busy}}/><WhatsApp orderId={o.id} phone={o.phone} message={draftMessage(o)}/>
   </div></td></tr>}
  </>
 }
@@ -125,10 +123,10 @@ function Ticket({o,advance,busy}){
  <h3>{o.name}</h3><a href={'tel:+91'+o.phone}>+91 {o.phone}</a>
  <p>{o.mode}{o.area&&' · '+o.area+' · '+o.address}</p>
  <div className="bill">{o.items.map(i=><div className="row" key={i.name}>{i.qty} × {i.name}<b>₹{i.price*i.qty}</b></div>)}<div className="row">Total <b>₹{o.total}</b></div></div>
- <Notes o={o}/><Delivery key={o.delivery_charge+o.courier_name} {...{o,advance,busy}}/>
+ <Notes o={o}/><Delivery key={o.delivery_charge} {...{o,advance,busy}}/>
  <p>UPI ref · {o.txn}</p>
  {!o.delivery_done&&<button disabled={busy||blocked(o)} className="wide" onClick={()=>advance(o)}>{o.status?'Mark as done':'Confirm payment'}</button>}
- <WhatsApp phone={o.phone} message={message}/></section>
+ <WhatsApp orderId={o.id} phone={o.phone} message={message}/></section>
 }
 export default function Admin(){
  const [token,auth]=useState(sessionStorage.getItem('cc-admin'))

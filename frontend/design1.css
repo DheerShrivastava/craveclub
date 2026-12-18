@@ -1,17 +1,16 @@
 
 :root{--cream:#fff8ef;--dark:#421708;--cocoa:linear-gradient(115deg,#712b09,#421401)}
-.bakeIntro{position:fixed;inset:0;z-index:50;background:radial-gradient(ellipse at 42% 22%,#713315,#3c1203 85%);color:#fffaf2;display:grid;place-content:center;justify-items:center;pointer-events:none;animation:arrive 1.08s both;overflow:hidden;font-size:clamp(36px,12vw,84px)}
+.bakeIntro{position:fixed;inset:0;z-index:50;background:radial-gradient(ellipse at 42% 22%,#713315,#3c1203 85%);color:#fffaf2;display:grid;place-content:center;justify-items:center;width:100%;height:100%;padding:0;border:0;border-radius:0;animation:arrive 3.5s both;overflow:hidden;font-size:clamp(36px,12vw,84px)}
 .swirl{position:absolute;width:36%;top:-2%;left:-3%;fill:#ffe8ca}
 .swirl+.swirl{transform:rotate(180deg);inset:auto -3% -2% auto}
 .bakeIntro strong{font:var(--display);letter-spacing:-.06em}
-.bite{width:2.2em;animation:nibble .85s ease-out}
-.bakeIntro span{display:flex;align-items:center;gap:1em;margin:1.6em 0 3.7em;font-size:clamp(10px,2.85vw,17px);letter-spacing:.09em}
-.bakeIntro span:before,.bakeIntro span:after{content:'';width:2em;height:1px;background:#ffce75}
-.bakeIntro i{width:4em;height:.34em;border:1px solid #ffcc71;border-radius:50px;overflow:hidden}
-.bakeIntro i:before{content:'';display:block;height:100%;background:#ffd681;border-radius:inherit;animation:fillBar .88s ease-out}
-@keyframes arrive{0%,80%{opacity:1}100%{opacity:0}}
-@keyframes nibble{from{transform:rotate(-16deg) scale(.83)}}
-@keyframes fillBar{from{width:0}to{width:100%}}
+.bite{width:2.65em;overflow:visible;animation:nibble .434s .385s 7}
+.chomp{animation:eatBite .063s both}
+.crumb{animation:scatter .336s ease-out both}
+@keyframes eatBite{from{transform:scale(0)}to{transform:scale(1)}}
+@keyframes scatter{0%{opacity:0}15%{opacity:1;transform:translateY(-6px)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.5)}}
+@keyframes arrive{0%,91%{opacity:1}100%{opacity:0}}
+@keyframes nibble{0%,55%,100%{transform:none}12%{transform:rotate(-6deg) scale(.93)}30%{transform:rotate(3deg) scale(1.03)}}
 @media(prefers-reduced-motion:reduce){.bakeIntro{display:none}}
 
 body:has(.compactShop){background:#faf8f5;color:#5a3424}
@@ -129,3 +128,22 @@ dialog.productView .productInfo{display:block;width:100%}dialog.productView .pro
 .menuImage .photo{display:block}
 .faveTag{position:absolute;top:7px;left:7px;background:#ffedc7;color:#572c1b;font:700 clamp(11px,3vw,13px)/1.3 "DM Sans Variable",sans-serif;border-radius:5px;box-shadow:0 2px 6px #30160540;padding:4px 7px;pointer-events:none}
 .faveTag span{color:#a44617}
+
+.promos{touch-action:pan-y;cursor:grab;user-select:none}
+.promos.reverse img:not(.enter){transform:translateX(100%)}
+.promos.reverse .enter{animation-name:previousBanner}
+@keyframes previousBanner{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+html:has(dialog.welcome[open]){overflow:hidden}
+dialog.welcome{position:fixed;inset:0;margin:auto;padding:0;border:0;background:#fff0dc;width:min(82vw,340px,62dvh);max-width:none;max-height:none;height:auto;aspect-ratio:1065/1303;overflow:hidden;border-radius:min(3.3vw,14px);box-shadow:0 14px 55px #240b0355;touch-action:none;user-select:none}
+.welcome::backdrop{background:rgba(41,18,8,.57);backdrop-filter:blur(4px)}
+dialog.welcome img{position:absolute;top:-2.15%;left:-4.42%;width:108.83%;height:104.22%;max-width:none;pointer-events:none}
+dialog.welcome button{position:absolute;display:block;padding:0;background:transparent;border:0;box-shadow:none}
+.welcome:has(button:not(.dismissPromo):focus-visible) button:focus-visible{outline:2px solid #c1571b;outline-offset:-3px}
+.dismissPromo{right:0;top:0;width:14%;height:11%;min-width:44px;min-height:44px}
+.explorePromo{left:22%;bottom:6.6%;width:56%;height:8.2%}
+.skipPromo{left:28%;bottom:0;width:44%;height:6.6%}
+@media(prefers-reduced-motion:no-preference){
+ .welcome[open]{animation:showWelcome .25s ease-out}
+ @keyframes showWelcome{from{opacity:0;transform:translateY(10px) scale(.97)}}
+}
+@media(prefers-reduced-motion:reduce){.promos.reverse .enter{animation:none}}

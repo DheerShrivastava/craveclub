@@ -18,13 +18,14 @@ function Reviews({close}){
 function App({about}){
  const [quotes,review]=useState(false)
  const [open,setOpen]=useState(resume)
+ const skipIntro=useRef(open)
  const [basket,setBasket]=useState(()=>{
   try{const old=JSON.parse(localStorage.getItem('craveclub')??localStorage.getItem('butterbell'))||{};return Object.fromEntries(products.filter(p=>old[p.id]).map(p=>[p.id,old[p.id]]))}catch{return {}}
  })
  useEffect(()=>{try{localStorage.setItem('craveclub',JSON.stringify(basket))}catch{}},[basket])
  function change(id,delta){setBasket(old=>({...old,[id]:Math.min(99,Math.max(0,(old[id]||0)+delta))}))}
  return <><Header count={Object.values(basket).reduce((s,n)=>s+n,0)} open={()=>setOpen(true)}/>
- {about?<About/>:<main className="compactShop"><Hero/><Menu open={()=>setOpen(true)} basket={basket} change={change}/><Footer onReviews={()=>review(true)}/></main>}
+ {about?<About/>:<main className="compactShop">{!skipIntro.current&&<Hero/>}<Menu open={()=>setOpen(true)} basket={basket} change={change}/><Footer onReviews={()=>review(true)}/></main>}
  {quotes&&<Reviews close={()=>review(false)}/>}
  {open&&<Cart Photo={Photo} Quantity={Quantity} basket={basket} change={change} close={()=>setOpen(false)} clear={()=>setBasket({})}/>}</>
 }

@@ -10,7 +10,7 @@ Object.assign(process.env,{ADMIN_USER:'test',ADMIN_HASH:'test:'+scryptSync('test
 delete process.env.DATABASE_URL
 const local=global.fetch
 await import('./server.mjs')
-const data={id:randomUUID(),name:'Dheer',phone:'9999994562',mode:'Delivery',area:'Mumbai',address:'Example road',txn:'TEST01',basket:{0:2}}
+const data={id:randomUUID(),name:'Dheer',phone:'9999994562',mode:'Delivery',area:'Mumbai',address:'Example road',txn:'TEST01',basket:{9:2}}
 const post=()=>local('http://127.0.0.1:3068/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
 const time=t=>Date.now=()=>Date.parse('2026-12-15T'+t+'+05:30')
 time('09:59:59')
@@ -28,24 +28,25 @@ data.id=randomUUID()
 data.txn='TEST03'
 data.coupon='COOKIE'
 assert.equal((await post()).status,400)
-data.basket={0:13}
+data.basket={9:5}
 data.expectedTotal=1
 assert.equal((await post()).status,400)
-data.expectedTotal=1235
+data.expectedTotal=1250
 assert.equal((await post()).status,200)
 const call=async(path,body,token)=>local('http://127.0.0.1:3068/api/'+path,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify(body)})
 Date.now=()=>Date.parse(first.created)
 const {token}=await (await call('login',{user:'test',password:'test'})).json()
 const id=data.id
-const fare={id,charge:100,courier:'Uber'}
+const fare={id,charge:100}
 assert.equal((await call('fare',fare,token)).status,409)
 assert.equal((await call('status',{id,status:1},token)).status,200)
 assert.equal((await call('fare',fare,token)).status,200)
 assert.equal((await call('delivery-paid',{...fare,charge:101},token)).status,409)
-assert.equal((await call('delivery-paid',fare,token)).status,200)
 assert.equal((await call('status',{id,status:2},token)).status,409)
+assert.equal((await call('delivery-paid',fare,token)).status,200)
+assert.equal((await call('status',{id,status:2},token)).status,200)
 Date.now=()=>Date.parse(first.created)+86410000
 const next=await (await call('login',{user:'test',password:'test'})).json()
-assert.equal((await call('status',{id,status:2},next.token)).status,200)
+assert.equal((await call('status',{id,status:2},next.token)).status,409)
 console.log('24/7 ordering, offers, dispatch time and retries passed')
 process.exit(0)

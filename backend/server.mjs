@@ -34,7 +34,7 @@ for(const col of ['ref']){
  if(!columns.some(c=>c.name===col))await run('ALTER TABLE orders ADD COLUMN '+col+' TEXT')
 }
 if(!columns.some(c=>c.name==='delivery_done'))await run('ALTER TABLE orders ADD COLUMN delivery_done INTEGER NOT NULL DEFAULT 0')
-for(const [name,type] of Object.entries({delivery_charge:'INTEGER',delivery_payment_done:'INTEGER NOT NULL DEFAULT 0',courier_name:'TEXT'})){
+for(const [name,type] of Object.entries({delivery_charge:'INTEGER',delivery_payment_done:'INTEGER NOT NULL DEFAULT 0'})){
  if(!columns.some(c=>c.name===name))await run('ALTER TABLE orders ADD COLUMN '+name+' '+type)
 }
 await run('CREATE UNIQUE INDEX IF NOT EXISTS order_reference ON orders(ref)')
@@ -130,15 +130,15 @@ http.createServer(async(req,res)=>{
  }
  if(method==='POST'&&['/api/fare','/api/delivery-paid'].includes(path)){
  const paid=path.endsWith('paid')
- if(!Number.isSafeInteger(b.charge)||b.charge<=0||b.charge>100000||!['Uber','Rapido'].includes(b.courier))return fail(400,'Check courier and delivery amount.')
- const args={id:b.id,charge:b.charge,courier:b.courier}
+ if(!Number.isSafeInteger(b.charge)||b.charge<=0||b.charge>100000)return fail(400,'Check delivery amount.')
+ const args={id:b.id,charge:b.charge}
  const updated=remote?await rpc(paid?'delivery-paid':'fare',args):await (async()=>{
  const [row]=await run('SELECT payload FROM orders WHERE id=$1',b.id)
  if(!row)return false
  const order=JSON.parse(row.payload)
  if(!order.preorder||order.mode!=='Delivery')return false
- const sql=paid?'UPDATE orders SET delivery_payment_done=1 WHERE delivery_charge=$1 AND courier_name=$2 AND id=$3':'UPDATE orders SET delivery_charge=$1,courier_name=$2 WHERE id=$3'
- return (await run(sql+' AND delivery_payment_done=0 AND status=1 RETURNING id',b.charge,b.courier,b.id)).length
+ const sql=paid?'UPDATE orders SET delivery_payment_done=1 WHERE delivery_charge=$1 AND id=$2':'UPDATE orders SET delivery_charge=$1 WHERE id=$2'
+ return (await run(sql+' AND delivery_payment_done=0 AND status=1 RETURNING id',b.charge,b.id)).length
  })()
  return updated?send(200):fail(409,'Refresh and check the bakery payment and delivery amount.')
  }
@@ -152,7 +152,7 @@ http.createServer(async(req,res)=>{
  const [row]=await run('SELECT payload,created,delivery_payment_done FROM orders WHERE id=$1',b.id)
  if(!row)return fail(404,'Order not found')
  const details=JSON.parse(row.payload)
- if(details.preorder&&(Date.now()<Date.parse(readyAt(row.created))||(details.mode==='Delivery'&&!row.delivery_payment_done)))return fail(409,'Wait for the 24-hour preparation period and any delivery payment.')
+ if(details.preorder&&details.mode==='Delivery'&&!row.delivery_payment_done)return fail(409,'Confirm delivery payment first.')
  }
  const rows=await run('UPDATE orders SET status=$1, delivery_done=CASE WHEN status=1 THEN 1 ELSE 0 END WHERE id=$2 AND status=$3 RETURNING id',b.status,b.id,b.status-1)
  return rows.length?send(200):fail(409,'Refresh to see the current status')

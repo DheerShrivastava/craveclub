@@ -1,8 +1,8 @@
 import React,{useState,useEffect,useRef} from 'react'
 import {ArrowLeft} from 'lucide-react'
-import {Search,SlidersVertical,ShoppingCart,Clock,MapPin,Heart,Plus,Menu as MenuIcon,ChevronDown,Check} from 'lucide-react'
+import {Search,ShoppingCart,Clock,MapPin,Heart,Plus,Menu as MenuIcon,ChevronDown,Check} from 'lucide-react'
 import {products as catalog} from './data'
-import {Banners,ReviewStrip} from './Rotators'
+import {Banners,ReviewStrip,Welcome} from './Rotators'
 import '@fontsource/fraunces/latin-900.css'
 import '@fontsource-variable/dm-sans/index.css'
 import './store.css'
@@ -22,20 +22,37 @@ for(const item of products){
  }
  card.variants.push({...item,label:pack===item.size?pack:pack+' · '+item.size})
 }
+const bites=[[96,28],[102,76],[56,17],[65,97],[18,48],[27,80],[59,57]]
 function Splash(){
- const [visible,show]=useState(true)
- useEffect(()=>{const t=setTimeout(()=>show(false),1100);return ()=>clearTimeout(t)},[])
- if(!visible)return null
- return <div className="bakeIntro" aria-hidden="true">
+ const [visible,show]=useState(()=>!matchMedia('(prefers-reduced-motion: reduce)').matches)
+ useEffect(()=>{const t=setTimeout(()=>show(false),3500);return ()=>clearTimeout(t)},[])
+ if(!visible)return <Welcome/>
+ return <button className="bakeIntro" aria-label="Skip intro" onClick={()=>show(false)}>
  <svg className="swirl" viewBox="0 0 300 160"><path d="M0 0H300C180 160 140 21 66 106Q20 160 0 152Z"/></svg>
  <svg className="swirl" viewBox="0 0 300 160"><path d="M0 0H300C180 160 140 21 66 106Q20 160 0 152Z"/></svg>
- <svg viewBox="0 0 120 105" className="bite">
- <defs><linearGradient id="toast" x2="1" y2="1"><stop stopColor="#ffdf95"/><stop offset="1" stopColor="#f69824"/></linearGradient></defs>
- <path fill="url(#toast)" stroke="#fff8ef" strokeWidth="4" d="M68 13A42 42 0 1 0 97 40Q84 42 82 29Q65 30 68 13Z"/>
- {[[50,22],[34,38],[62,40],[22,57],[48,58],[79,59],[38,76],[65,78]].map(([cx,cy])=><circle key={cx} cx={cx} cy={cy} r="5" fill="#592009"/>)}
- <path d="M90 17l4-14m5 20 11-12m-4 20 11-3" stroke="#ffbd40" strokeWidth="4" strokeLinecap="round"/></svg>
- <strong>CraveClub.</strong><span>THE GOOD MOOD FOOD CLUB</span><i/>
- </div>
+ <svg viewBox="0 0 120 120" className="bite" aria-hidden="true">
+ <defs>
+ <radialGradient id="toast" cx=".38" cy=".32" r=".7"><stop stopColor="#ffe09a"/><stop offset=".8" stopColor="#f9ad42"/><stop offset="1" stopColor="#dc751e"/></radialGradient>
+ <mask id="cookieBites" maskUnits="userSpaceOnUse" x="0" y="0" width="120" height="120">
+ <rect width="120" height="120" fill="white"/>
+ {bites.map(([x,y],i)=><g key={i} transform={`translate(${x} ${y})`}>
+ <g className="chomp" style={{animationDelay:(.385+i*.434)+'s'}} fill="black">
+ <circle r="24"/>
+ {[0,60,120,180,240,300].map(a=><circle key={a} transform={'rotate('+a+')'} cx="20" r="11"/>)}
+ </g></g>)}
+ </mask>
+ </defs>
+ <g mask="url(#cookieBites)">
+ <circle cx="60" cy="60" r="48" fill="url(#toast)" stroke="#fff1d8" strokeWidth="3"/>
+ {[[51,26],[77,32],[31,44],[57,49],[91,56],[26,69],[47,73],[72,65],[84,86],[58,94]].map(([x,y])=>
+ <g key={x}><circle cx={x} cy={y} r="5.6" fill="#54200c"/><circle cx={x-1.7} cy={y-2} r="1.6" fill="#94502c"/></g>)}
+ </g>
+ {bites.map(([x,y],i)=><g key={i} transform={'translate('+x+' '+y+')'}>
+ {[-1,0,1].map(d=><circle key={d} className="crumb" r={d?2.4:3.2} fill={d?'#ffca70':'#de883a'} style={{animationDelay:(.385+i*.434)+'s','--dx':(d*19)+'px','--dy':(d?19:30)+'px'}}/>)}
+ </g>)}
+ </svg>
+ <strong>CraveClub.</strong>
+ </button>
 }
 const workshop='https://www.instagram.com/stories/highlights/18089594647963661/'
 function MainLinks(){
@@ -134,9 +151,8 @@ export function Menu({basket,change,open}){
  return <section id="menu" className="compactMenu">
  <div className="menuTools"><h1>Menu</h1>
  <button aria-label="Search menu" aria-expanded={panel==='search'} onClick={()=>toggle('search')}><Search/></button>
- <button aria-label="Filter menu" aria-expanded={panel==='filter'} onClick={()=>toggle('filter')}><SlidersVertical/></button></div>
+ </div>
  {panel==='search'&&<input type="search" autoFocus aria-label="Search treats" placeholder="Search cookies, cakes and more" value={query} onChange={e=>search(e.target.value)}/>}
- {panel==='filter'&&<nav>{['All',...categories,'Favourites'].map(c=><button key={c} aria-pressed={filter===c} onClick={()=>{set(c);pick('')}}>{c}</button>)}</nav>}
  {(query||!shortcuts.includes(filter))&&<button className="clearFilters" onClick={()=>{search('');set('All')}}>Clear filters ×</button>}
  <Banners/>
  <nav className="shortcuts" aria-label="Bakery categories">
