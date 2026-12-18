@@ -76,3 +76,10 @@ dialog.checkout{width:100%;height:100dvh;max-height:100dvh;border-radius:0;paddi
 .checkout .couponDrop .offers button{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;padding:12px}
 .checkout .removeOffer{color:#32602f;background:#edf5e5;font-size:13px;padding:8px 12px}
 @media(max-width:480px){.checkout .couponBar .erase{padding-inline:4px}.couponDrop summary{padding-inline:10px;gap:6px}}
+
+.mobileUpi{margin:16px 0;font-size:14px;line-height:1.45}
+.mobileUpi a{display:block;padding:14px 8px;text-align:center;background:#59230f;color:white;border-radius:12px;font-size:16px;font-weight:700;margin-bottom:10px}
+.mobileUpi a+a{background:#ffedce;color:#59230f}
+.mobileUpi div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin:10px 0}
+.mobileUpi span{user-select:all;overflow-wrap:anywhere}
+.mobileUpi button{background:#ffedce;color:#59230f;font-size:13px;padding:10px;border-radius:10px}

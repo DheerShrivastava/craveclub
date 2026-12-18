@@ -4,6 +4,25 @@ import React,{useState,useEffect,useRef} from 'react'
 import {api} from './api'
 import {products} from './data'
 const qr='/checkout-upi.png'
+const payee='Ishika Jajoo'
+const upiId='ishikanios.21-2@okicici'
+function MobilePayment({total,saveDraft}){
+ const [feedback,setFeedback]=useState('')
+ const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+ if(!ios&&!/Android|Mobile/i.test(navigator.userAgent))return null
+ const params=new URLSearchParams({pa:upiId,pn:payee,am:total.toFixed(2),cu:'INR',tn:'CraveClub order'}).toString().replaceAll('+','%20')
+ async function copy(){
+  try{await navigator.clipboard.writeText(upiId);setFeedback('Copied!')}
+  catch{setFeedback('Hold the ID to copy')}
+ }
+ return <div className="mobileUpi">
+  <a href={'upi://pay?'+params} onClick={saveDraft}>Pay ₹{total} with a UPI app ↗</a>
+  {ios&&<a href={'gpay://upi/pay?'+params} onClick={saveDraft}>Open Google Pay ↗</a>}
+  <p>Check that the recipient is {payee}. After paying, return here and enter your transaction ID.</p>
+  <div><span>{upiId}</span><button type="button" onClick={copy} aria-live="polite">{feedback||'Copy UPI ID'}</button></div>
+  <small>If the app doesn’t open, use the ID or QR below.</small>
+ </div>
+}
 const key='cc-draft'
 function read(){
  try{
@@ -109,9 +128,10 @@ export default function Cart({close,clear,basket,Photo,Quantity,change}){
  <div className="reviewContact"><b>{d.name} · +91 {d.phone}</b><p>{delivery?d.area+' · '+d.address:'Bakery pickup'}</p></div>
  <form id="purchaseForm" onSubmit={proceed}>
  <h4>UPI payment · ₹{total}</h4>
+ <MobilePayment total={total} saveDraft={()=>save(d)}/>
   {qrFailed?<p role="alert">Payment QR unavailable. Please contact the bakery before paying.</p>:<>
    <img className="qr" src={qr} alt="Bakery UPI QR code" onError={()=>setQrFailed(true)}/>
-   <p className="qrHelp">Scan with your UPI app and pay <strong>₹{total}</strong> to Ishika Jajoo.<br/>ishikanios.21-2@okicici <a href={qr} target="_blank" rel="noopener noreferrer">Open full-size QR ↗</a></p>
+   <p className="qrHelp">Scan with your UPI app and pay <strong>₹{total}</strong> to {payee}.<br/>{upiId} <a href={qr} target="_blank" rel="noopener noreferrer">Open full-size QR ↗</a></p>
   </>}
  <label>UPI transaction ID<input required disabled={busy} pattern="[a-zA-Z0-9]{6,40}" placeholder="6–40 letters or digits" {...field('txn')}/></label>
  <small>Only enter the transaction reference. Never enter a UPI PIN or OTP.</small>
