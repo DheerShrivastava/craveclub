@@ -3,7 +3,7 @@ import {offers,price,readyAt,schedule} from './preorder'
 import React,{useState,useEffect,useRef} from 'react'
 import {api} from './api'
 import {products} from './data'
-const qr=import.meta.env.VITE_UPI_QR||'/merchant.png'
+const qr='/checkout-upi.png'
 const key='cc-draft'
 function read(){
  try{
@@ -111,7 +111,7 @@ export default function Cart({close,clear,basket,Photo,Quantity,change}){
  <h4>UPI payment · ₹{total}</h4>
   {qrFailed?<p role="alert">Payment QR unavailable. Please contact the bakery before paying.</p>:<>
    <img className="qr" src={qr} alt="Bakery UPI QR code" onError={()=>setQrFailed(true)}/>
-   <p className="qrHelp">Scan with your UPI app and enter ₹{total}. <a href={qr} target="_blank" rel="noopener noreferrer">Open full-size QR ↗</a></p>
+   <p className="qrHelp">Scan with your UPI app and pay <strong>₹{total}</strong> to Ishika Jajoo.<br/>ishikanios.21-2@okicici <a href={qr} target="_blank" rel="noopener noreferrer">Open full-size QR ↗</a></p>
   </>}
  <label>UPI transaction ID<input required disabled={busy} pattern="[a-zA-Z0-9]{6,40}" placeholder="6–40 letters or digits" {...field('txn')}/></label>
  <small>Only enter the transaction reference. Never enter a UPI PIN or OTP.</small>
