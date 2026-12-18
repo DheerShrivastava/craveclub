@@ -1,4 +1,4 @@
-import {accepting} from '../frontend/hours.js'
+import {price,readyAt} from '../frontend/preorder.js'
 import {reference} from './reference.mjs'
 import {rpc} from './supabase.mjs'
 import http from 'node:http'
@@ -34,6 +34,9 @@ for(const col of ['ref']){
  if(!columns.some(c=>c.name===col))await run('ALTER TABLE orders ADD COLUMN '+col+' TEXT')
 }
 if(!columns.some(c=>c.name==='delivery_done'))await run('ALTER TABLE orders ADD COLUMN delivery_done INTEGER NOT NULL DEFAULT 0')
+for(const [name,type] of Object.entries({delivery_charge:'INTEGER',delivery_payment_done:'INTEGER NOT NULL DEFAULT 0',courier_name:'TEXT'})){
+ if(!columns.some(c=>c.name===name))await run('ALTER TABLE orders ADD COLUMN '+name+' '+type)
+}
 await run('CREATE UNIQUE INDEX IF NOT EXISTS order_reference ON orders(ref)')
 }
 const sessions=new Map(),limits=new Map()
@@ -50,7 +53,9 @@ function order(b){
  if(/[\r\n]/.test(name)||!/[\p{L}]/u.test(name))return
  const items=products.filter(p=>basket[p.id]).map(({name,price,id})=>({name,price,qty:basket[id]}))
  if(!items.length||items.some(i=>!Number.isInteger(i.qty)||i.qty<1||i.qty>99))return
- return {name:name.trim(),phone:String(phone),mode,...(mode==='Delivery'?{area,address}:{}),items,total:items.reduce((s,i)=>s+i.price*i.qty,0)}
+ const bill=price(items.reduce((s,i)=>s+i.price*i.qty,0),b.coupon)
+ if((b.coupon&&bill.coupon!==b.coupon)||(b.expectedTotal!==undefined&&bill.total!==b.expectedTotal))return
+ return {preorder:true,name:name.trim(),phone:String(phone),mode,...(mode==='Delivery'?{area,address}:{}),items,...bill}
 }
 http.createServer(async(req,res)=>{
  const path=req.url,method=req.method,origin=req.headers.origin
@@ -88,26 +93,24 @@ http.createServer(async(req,res)=>{
  for(let attempt=0;attempt<20;attempt++){
  const result=await rpc('place',{id:b.id,txn:b.txn,ref:reference(o),payload:o})
  if(result.id)return send(200,result)
- if(result.error==='closed')return fail(403,'Orders are open from 10 AM to 8 PM IST.')
  if(result.error!=='collision')return fail(409,'Order or transaction already submitted. Contact the bakery.')
  }
  return fail(503,'Could not assign an order number. Please retry.')
  }
  const payload=JSON.stringify(o)
  const existing=async()=>{
- const [old]=await run('SELECT txn,payload,ref FROM orders WHERE id=$1',b.id)
+ const [old]=await run('SELECT txn,payload,ref,created FROM orders WHERE id=$1',b.id)
  if(!old)return false
  if(old.txn!==b.txn||old.payload!==payload)fail(409,'This order was already submitted. Please contact the bakery.')
- else send(200,{id:old.ref})
+ else send(200,{id:old.ref,created:old.created})
  return true
  }
  if(await existing())return
- if(!accepting())return fail(403,'Orders are open from 10 AM to 8 PM IST. If you paid, keep your transaction ID and contact the bakery.')
  for(let attempt=0;attempt<20;attempt++){
  const ref=reference(o)
- const inserted=await run('INSERT INTO orders(id,txn,created,payload,ref) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING RETURNING id',b.id,b.txn,new Date().toISOString(),payload,ref)
+ const inserted=await run('INSERT INTO orders(id,txn,created,payload,ref) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING RETURNING id,created',b.id,b.txn,new Date().toISOString(),payload,ref)
  if(inserted.length){
- return send(200,{id:ref})
+ return send(200,{id:ref,created:inserted[0].created})
  }
  if(await existing())return
  if((await run('SELECT id FROM orders WHERE txn=$1',b.txn)).length)return fail(409,'Transaction already submitted. Please contact the bakery.')
@@ -122,8 +125,22 @@ http.createServer(async(req,res)=>{
  return send(200,rows.map(({payload,mail,...row})=>{
  const details=typeof payload==='string'?JSON.parse(payload):payload
  delete details.email
- return {...row,...details}
+ return {...row,...details,due:details.preorder?readyAt(row.created):null}
  }))
+ }
+ if(method==='POST'&&['/api/fare','/api/delivery-paid'].includes(path)){
+ const paid=path.endsWith('paid')
+ if(!Number.isSafeInteger(b.charge)||b.charge<=0||b.charge>100000||!['Uber','Rapido'].includes(b.courier))return fail(400,'Check courier and delivery amount.')
+ const args={id:b.id,charge:b.charge,courier:b.courier}
+ const updated=remote?await rpc(paid?'delivery-paid':'fare',args):await (async()=>{
+ const [row]=await run('SELECT payload FROM orders WHERE id=$1',b.id)
+ if(!row)return false
+ const order=JSON.parse(row.payload)
+ if(!order.preorder||order.mode!=='Delivery')return false
+ const sql=paid?'UPDATE orders SET delivery_payment_done=1 WHERE delivery_charge=$1 AND courier_name=$2 AND id=$3':'UPDATE orders SET delivery_charge=$1,courier_name=$2 WHERE id=$3'
+ return (await run(sql+' AND delivery_payment_done=0 AND status=1 RETURNING id',b.charge,b.courier,b.id)).length
+ })()
+ return updated?send(200):fail(409,'Refresh and check the bakery payment and delivery amount.')
  }
  if(path==='/api/handoff'&&method==='POST'){
  const updated=remote?await rpc('handoff',{id:b.id}):(await run('UPDATE orders SET delivery_done=1 WHERE id=$1 AND status=2 AND delivery_done=0 RETURNING id',b.id)).length
@@ -131,6 +148,12 @@ http.createServer(async(req,res)=>{
  }
  if(path==='/api/status'&&method==='POST'&&[1,2].includes(b.status)){
  if(remote)return await rpc('status',{id:b.id,status:b.status})?send(200):fail(409,'Refresh to see the current status')
+ if(b.status===2){
+ const [row]=await run('SELECT payload,created,delivery_payment_done FROM orders WHERE id=$1',b.id)
+ if(!row)return fail(404,'Order not found')
+ const details=JSON.parse(row.payload)
+ if(details.preorder&&(Date.now()<Date.parse(readyAt(row.created))||(details.mode==='Delivery'&&!row.delivery_payment_done)))return fail(409,'Wait for the 24-hour preparation period and any delivery payment.')
+ }
  const rows=await run('UPDATE orders SET status=$1, delivery_done=CASE WHEN status=1 THEN 1 ELSE 0 END WHERE id=$2 AND status=$3 RETURNING id',b.status,b.id,b.status-1)
  return rows.length?send(200):fail(409,'Refresh to see the current status')
  }

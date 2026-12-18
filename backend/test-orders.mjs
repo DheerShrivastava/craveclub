@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
-import {randomUUID} from 'node:crypto'
-import {accepting} from '../frontend/hours.js'
-for(const [t,open] of [['09:59:59',false],['10:00:00',true],['19:59:59',true],['20:00:00',false]]){
- assert.equal(accepting(Date.parse('2026-12-15T'+t+'+05:30')),open)
-}
-Object.assign(process.env,{ADMIN_USER:'test',ADMIN_HASH:'test',DB_FILE:':memory:',PORT:'3068'})
+import {randomUUID,scryptSync} from 'node:crypto'
+import {price,readyAt} from '../frontend/preorder.js'
+assert.equal(price(1199,'COOKIE').gift,'')
+assert.equal(price(1200,'COOKIE').gift,'Choco Chunk cookie')
+assert.equal(price(600,'SWEET50').total,550)
+assert.equal(price(1000,'BAKE100').total,900)
+assert.equal(price(1500,'BROWNIE').gift,'Fudge Brownie')
+Object.assign(process.env,{ADMIN_USER:'test',ADMIN_HASH:'test:'+scryptSync('test','test',64).toString('hex'),DB_FILE:':memory:',PORT:'3068'})
 delete process.env.DATABASE_URL
 const local=global.fetch
 await import('./server.mjs')
@@ -12,7 +14,7 @@ const data={id:randomUUID(),name:'Dheer',phone:'9999994562',mode:'Delivery',area
 const post=()=>local('http://127.0.0.1:3068/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
 const time=t=>Date.now=()=>Date.parse('2026-12-15T'+t+'+05:30')
 time('09:59:59')
-assert.equal((await post()).status,403)
+assert.equal((await post()).status,200)
 time('10:00:00')
 const first=await (await post()).json()
 assert.match(first.id,/^[0-9]{2}[a-z]dheer4562$/)
@@ -20,6 +22,30 @@ assert.equal((await (await post()).json()).id,first.id)
 time('20:00:00')
 data.id=randomUUID()
 data.txn='TEST02'
-assert.equal((await post()).status,403)
-console.log('Hours, API enforcement, reference, duplicate retry passed')
+assert.equal((await post()).status,200)
+assert.equal(Date.parse(readyAt(first.created))-Date.parse(first.created),86400000)
+data.id=randomUUID()
+data.txn='TEST03'
+data.coupon='COOKIE'
+assert.equal((await post()).status,400)
+data.basket={0:13}
+data.expectedTotal=1
+assert.equal((await post()).status,400)
+data.expectedTotal=1235
+assert.equal((await post()).status,200)
+const call=async(path,body,token)=>local('http://127.0.0.1:3068/api/'+path,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify(body)})
+Date.now=()=>Date.parse(first.created)
+const {token}=await (await call('login',{user:'test',password:'test'})).json()
+const id=data.id
+const fare={id,charge:100,courier:'Uber'}
+assert.equal((await call('fare',fare,token)).status,409)
+assert.equal((await call('status',{id,status:1},token)).status,200)
+assert.equal((await call('fare',fare,token)).status,200)
+assert.equal((await call('delivery-paid',{...fare,charge:101},token)).status,409)
+assert.equal((await call('delivery-paid',fare,token)).status,200)
+assert.equal((await call('status',{id,status:2},token)).status,409)
+Date.now=()=>Date.parse(first.created)+86410000
+const next=await (await call('login',{user:'test',password:'test'})).json()
+assert.equal((await call('status',{id,status:2},next.token)).status,200)
+console.log('24/7 ordering, offers, dispatch time and retries passed')
 process.exit(0)
