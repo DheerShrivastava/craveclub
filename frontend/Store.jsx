@@ -54,9 +54,8 @@ function Splash(){
  <strong>CraveClub.</strong>
  </button>
 }
-const workshop='https://www.instagram.com/stories/highlights/18089594647963661/'
 function MainLinks(){
- return <><a href="#about">About</a><a href={workshop} target="_blank" rel="noopener noreferrer">Workshop</a></>
+ return <><a href="#about">About</a><a href="#workshop">Workshop</a></>
 }
 export function Header({open,count}){
  const [show,set]=useState(false)
@@ -154,6 +153,11 @@ export function Menu({basket,change,open}){
  </div>
  {panel==='search'&&<input type="search" autoFocus aria-label="Search treats" placeholder="Search cookies, cakes and more" value={query} onChange={e=>search(e.target.value)}/>}
  {(query||!shortcuts.includes(filter))&&<button className="clearFilters" onClick={()=>{search('');set('All')}}>Clear filters ×</button>}
+ <div className="orderTicker">
+  <div>{[0,1].map(copy=><span key={copy} aria-hidden={copy===1}>
+   Order now <b>✦</b> We take orders 24/7 <b>✦</b> Dispatch after 24 hours <b>✦</b> Baked with love in Mumbai <b>✦</b>
+  </span>)}</div>
+ </div>
  <Banners/>
  <nav className="shortcuts" aria-label="Bakery categories">
  {shortcuts.map(c=><button key={c} aria-pressed={filter===c} onClick={()=>{set(c);search('');pick('')}}>{c}</button>)}

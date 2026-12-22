@@ -147,3 +147,26 @@ dialog.welcome button{position:absolute;display:block;padding:0;background:trans
  @keyframes showWelcome{from{opacity:0;transform:translateY(10px) scale(.97)}}
 }
 @media(prefers-reduced-motion:reduce){.promos.reverse .enter{animation:none}}
+
+body:has(.compactShop) #root > .counter{background:#ffd259;color:#402015}
+body:has(.compactShop) #root > .counter button{color:inherit}
+.compactShop .base{
+  background-image:linear-gradient(#fff4df16 1px,transparent 1px),linear-gradient(90deg,#fff4df16 1px,transparent 1px);
+  background-size:min(4vw,21px) min(4vw,21px);
+}
+.compactShop .base:before{
+  height:clamp(14px,4.4vw,23px);
+  background:inherit;
+  background-position:left bottom;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 23' preserveAspectRatio='none'%3E%3Cpath d='M0 20C40 20 40 0 80 0S120 20 160 20V23H0Z'/%3E%3C/svg%3E") 0 0/31% 100% repeat-x;
+}
+.orderTicker{overflow:hidden;background:var(--dark);color:var(--cream);margin-bottom:10px}
+.orderTicker>div{display:flex;width:max-content;animation:orderScroll 22s linear infinite}
+.orderTicker span{display:flex;align-items:center;gap:16px;padding-right:16px;font-size:13px;line-height:32px;font-weight:700}
+.orderTicker b{color:#ffd259}
+@keyframes orderScroll{to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){
+  .orderTicker>div{animation:none;width:auto}
+  .orderTicker span{flex-wrap:wrap;justify-content:center;gap:0 8px;padding:4px;line-height:20px}
+  .orderTicker span[aria-hidden=true]{display:none}
+}

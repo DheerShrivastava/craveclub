@@ -44,7 +44,11 @@ From the backend directory run node --env-file=.env check-db.mjs to check the co
 
 Status 0 awaits payment verification, 1 is paid and 2 is done. The owner can draft WhatsApp messages from each order and press Send manually. No email is collected or sent.
 
-Ordering starts at 10 AM and closes at 8 PM India time every day. Products stay visible. The three-character prefix has two digits and one letter. The entire reference is unique, with up to 2,600 possible combinations for the same normalized name and phone suffix. Treat it as personal information. Legacy orders keep their previous display references.
+Ordering is open around the clock. Pickup or dispatch is available 24 hours after the server records placement. The queue shows orders placed or due today in India time. Older pending orders remain in All orders.
+
+Edit the sample codes and rewards in frontend/preorder.js and rebuild both services together. Minimums are inclusive and offers do not stack. Discounts only affect bakery items. The owner enters the actual whole-rupee courier fare after verifying bakery payment. Save it, request payment via WhatsApp and confirm the separate delivery amount before completion. No courier is booked automatically. Existing orders retain their original terms.
+
+ The three-character prefix has two digits and one letter. The entire reference is unique, with up to 2,600 possible combinations for the same normalized name and phone suffix. Treat it as personal information. Legacy orders keep their previous display references.
 
 ## Security and operations
 
