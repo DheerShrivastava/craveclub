@@ -30,7 +30,7 @@ For live editing run node --env-file=.env server.mjs from backend and npm run de
 3. Create a Cloudflare Pages project from Git. Root directory frontend, build command npm run build, output dist. Note the exact HTTPS site origin. Set the API address in step 5.
 4. Create a Render Node web service from the same repository. Leave the root at the repository root because the backend imports frontend/data.js. Build command npm ci --prefix backend. Start command node backend/server.mjs. Set NODE_ENV=production, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, CRAVECLUB_DB_TOKEN, ADMIN_USER, ADMIN_HASH and FRONTEND_ORIGIN. The origin is the exact HTTPS storefront address without a trailing slash. Test /api/health on the service. Do not put backend secrets in Pages.
 5. In Cloudflare Pages set VITE_API_URL to the Render HTTPS origin without a trailing slash. Rebuild Pages. For a domain change update FRONTEND_ORIGIN too. Test sign-in, pickup, both delivery zones, order receipt and status changes with synthetic data before launch.
-6. The QR is deliberately a demo until configured. To enable a real static merchant QR set VITE_UPI_QR to its verified public HTTPS image URL in Pages, then rebuild. Check the recipient and amount independently. Customers type the amount for a static QR. Confirm the actual credit, amount and reference in the merchant account before clicking Confirm payment. Never treat an entered ID as proof. Demo orders really are saved. Use separate test and production databases.
+6. The storefront uses a static payment QR. Customers type the amount for a static QR. Confirm the actual credit, amount and reference in the merchant account before clicking Confirm payment. Never treat an entered ID as proof. Demo orders really are saved. Use separate test and production databases.
 
 ## Supabase and WhatsApp
 
@@ -46,7 +46,7 @@ Status 0 awaits payment verification, 1 is paid and 2 is done. The owner can dra
 
 Ordering is open around the clock. Pickup or dispatch is available 24 hours after the server records placement. The queue shows orders placed or due today in India time. Older pending orders remain in All orders.
 
-Edit the sample codes and rewards in frontend/preorder.js and rebuild both services together. Minimums are inclusive and offers do not stack. Discounts only affect bakery items. The owner enters the actual whole-rupee courier fare after verifying bakery payment. Save it, request payment via WhatsApp and confirm the separate delivery amount before completion. No courier is booked automatically. Existing orders retain their original terms.
+Edit the sample codes and rewards in frontend/preorder.js and rebuild both services together. Minimums are inclusive and offers do not stack. Discounts only affect bakery items. New delivery orders include the signed delivery charge in the UPI total. Check the entire bank credit before confirming. Older orders keep separate delivery collection. No courier is booked automatically.
 
  The three-character prefix has two digits and one letter. The entire reference is unique, with up to 2,600 possible combinations for the same normalized name and phone suffix. Treat it as personal information. Legacy orders keep their previous display references.
 
@@ -65,3 +65,11 @@ Owner data refreshes every 30 seconds while visible. Analysis includes pending o
 - [OWASP browser storage guidance](https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html)
 
 
+
+
+### Delivery pricing
+Deploy the backend and frontend together. Use Start-Craveclub.cmd for connected checkout. Static preview alone has no pricing endpoint.
+The default pickup is a township landmark near Lokhandwala Foundation School (https://mapcarta.com/N3153656804). Set PICKUP_COORDS privately on the backend as latitude,longitude for a precise origin. Keep credentials out of the frontend.
+Without an API key, supported Mumbai PINs use approximate post office coordinates (https://bharathinfo.com/maharashtra/) with a 1.4 road multiplier and a 2 km minimum. Optional GEOAPIFY_API_KEY enables street geocoding and scooter routes up to 60 km with PIN fallback. Unpriced destinations cannot pay online.
+The starting tariff in backend/delivery.mjs is ₹2 plus ₹14/km, rounded to the nearest rupee using two sample PIN fares. Add ₹5, then 15%, then round to the nearest rupee. Compare with actual bike receipts before launch. It assumes one bike load and does not verify weight or surge. Signed quotes last 24 hours. Set DELIVERY_SECRET privately for a stable signing key independent of ADMIN_HASH. Changing the active key invalidates pending quotes.
+New orders store the delivery amount in payload.estimate.amount and the combined payment in payload.total. The dashboard derives delivery payment from the single order status. Legacy separate payment columns are for older orders.

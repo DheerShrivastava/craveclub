@@ -70,3 +70,27 @@ meter::-webkit-meter-optimum-value{background:var(--red)}
 .shipping label,.shipping select,.shipping input{display:block;width:100%;margin:6px 0;font:inherit}
 .shipping select,.shipping input{background:white;border:1px solid tan;border-radius:10px;padding:9px;color:#521c0c}
 .desk button:disabled{opacity:.55;cursor:default}
+
+.ledger{background:#fffdf6;border:1px solid #edd5ba;border-radius:18px;padding:16px;margin-bottom:18px;font-variant-numeric:tabular-nums}
+.ledgerHead,.splitBill>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ledgerHead{flex-wrap:wrap;margin-bottom:12px}
+.ledgerHead button{font-size:13px;padding:10px 16px}
+.ledger table{width:100%;border-collapse:collapse;text-align:right}
+.ledger th,.ledger td{padding:9px 12px;overflow-wrap:anywhere}
+.ledger th:first-child{text-align:left}
+.ledger thead{font-size:13px;color:#785340}
+.ledger tbody tr:first-child{background:#ffedc5;font-weight:800}
+.ledger tbody tr:nth-child(2){color:#246239}
+.ledger td:last-child{font-weight:800}
+.ledger small{display:block;border-top:1px solid #edd5ba;padding-top:10px;color:#785340}
+.splitBill{font-weight:400;font-variant-numeric:tabular-nums}
+.splitBill>div{padding:4px 0}
+.splitBill>div:last-of-type{border-top:1px solid #e6cfb5;margin-top:4px}
+.history .money{min-width:195px;white-space:normal;font-size:13px}
+.history table{min-width:1110px}
+@media(max-width:540px){
+ .ledger{padding:12px 8px;font-size:clamp(11px,3.3vw,15px)}
+ .ledger th,.ledger td{padding:8px 3px}
+ .ledger thead,.ledger small{font-size:12px}
+ .ledgerHead button{font-size:12px;padding:9px}
+}

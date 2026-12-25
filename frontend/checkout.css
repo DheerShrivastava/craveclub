@@ -83,3 +83,6 @@ dialog.checkout{width:100%;height:100dvh;max-height:100dvh;border-radius:0;paddi
 .mobileUpi div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin:10px 0}
 .mobileUpi span{user-select:all;overflow-wrap:anywhere}
 .mobileUpi button{background:#ffedce;color:#59230f;font-size:13px;padding:10px;border-radius:10px}
+
+.outsideOrder a{display:block;padding:13px 10px;background:#216343;color:white;text-align:center;font-weight:700;border-radius:14px;text-decoration:none}
+.outsideOrder a:hover{background:#174831}

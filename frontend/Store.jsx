@@ -179,7 +179,7 @@ export function Menu({basket,change,open}){
  })}
  {selected&&<ProductView p={selected} basket={basket} count={count} change={change} open={open} close={()=>view(null)}/>}
  <ReviewStrip/>
- {count>0&&<div className="orderDock"><div><strong><Bag count={count}/>INR {money(total)}</strong><small>Delivery charged separately</small></div><button onClick={open}>MY ORDER <span>▸</span></button></div>}
+ {count>0&&<div className="orderDock"><div><strong><Bag count={count}/>INR {money(total)}</strong><small>Delivery calculated at checkout</small></div><button onClick={open}>MY ORDER <span>▸</span></button></div>}
  </section>
 }
 export function Footer({onReviews}){

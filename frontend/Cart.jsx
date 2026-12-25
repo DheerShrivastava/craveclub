@@ -27,7 +27,11 @@ const key='cc-draft'
 function read(){
  try{
  const d=JSON.parse(localStorage.getItem(key))
- if(d?.expires>Date.now()){delete d.email;return d}
+ if(d?.expires>Date.now()){
+  delete d.email
+  if(d.mode==='Delivery'&&d.step==='upi'&&(d.area!=='Mumbai'||!(d.estimate?.signature&&d.estimate.until>Date.now()))){d.step='details';delete d.estimate}
+  return d
+ }
  localStorage.removeItem(key)
  }catch{}
 }
@@ -39,9 +43,27 @@ export default function Cart({close,clear,basket,Photo,Quantity,change}){
  const [busy,wait]=useState(false),[error,warn]=useState(''),[storage,problem]=useState(false)
  const items=products.filter(p=>basket[p.id])
  const subtotal=items.reduce((s,p)=>s+p.price*basket[p.id],0)
- const {total,coupon,gift,discount}=price(subtotal,d.coupon)
+ const {total:foodTotal,coupon,gift,discount}=price(subtotal,d.coupon)
  const delivery=d.mode==='Delivery'
- const notice=<div className="preNote">Order at least 24 hours ahead. {delivery?'Dispatch':'Pickup'} starts 24 hours after you place your order.{delivery&&<><br/><b>Delivery is paid separately.</b> We’ll WhatsApp you the courier fare for approval and payment before dispatch. Travel time is extra.</>}</div>
+ const [estimate,setEstimate]=useState(d.estimate)
+ const total=foodTotal+(delivery&&d.step!=='cart'&&estimate?estimate.amount:0)
+ const [retry,setRetry]=useState(0)
+ const local=delivery&&d.area==='Mumbai'
+ const city=local?'Mumbai':d.city||''
+ const address=[d.building,d.street,d.locality,city,d.pin].map(v=>v?.trim()).filter(Boolean).join(', ')
+ const ready=local&&city.trim()&&d.street?.trim()&&d.locality?.trim()&&/^4[0-9]{5}$/.test(d.pin)
+ useEffect(()=>{
+  if(d.step!=='details')return
+  setEstimate(undefined)
+  if(!ready)return
+  let active=true
+  const timer=setTimeout(()=>api('delivery-estimate',{id:d.id,street:d.street,locality:d.locality,city,pin:d.pin})
+   .then(r=>{if(active)setEstimate(r.estimate||null)})
+   .catch(()=>{if(active)setEstimate(null)}),550)
+  return ()=>{active=false;clearTimeout(timer)}
+ },[d.step,ready,d.street,d.locality,city,d.pin,retry])
+ const pending=d.step==='details'&&ready&&estimate===undefined
+ const notice=<div className="preNote">Order at least 24 hours ahead. {delivery?'Dispatch':'Pickup'} starts 24 hours after you place your order.{delivery&&<><br/>Delivery is included in your payment. Travel time is extra.</>}</div>
  const dropdown=useRef(null)
  function apply(code){
   update({coupon:code})
@@ -52,7 +74,14 @@ export default function Cart({close,clear,basket,Photo,Quantity,change}){
  function save(next,open=true){
  try{localStorage.setItem(key,JSON.stringify({...next,open,expires:Date.now()+86400000}))}catch{problem(true)}
  }
- function update(patch){const next={...d,...patch};set(next);save(next);warn('')}
+ function update(patch){
+  if(!patch.step&&['street','locality','city','pin','area','mode'].some(k=>patch[k]!==undefined&&patch[k]!==d[k])){
+   setEstimate(undefined)
+   patch.estimate=undefined
+  }
+  const next={...d,...patch}
+  set(next);save(next);warn('')
+ }
  function field(k){return {value:d[k]??'',onChange:e=>update({[k]:e.target.value})}}
  function leave(){if(busy)return;if(stage!=='done')save({...d,step:'cart'},false);close()}
  useEffect(()=>{dialog.current.showModal();save(d)},[])
@@ -69,12 +98,19 @@ export default function Cart({close,clear,basket,Photo,Quantity,change}){
  }
 
  const cart=stage==='cart',review=stage==='upi'
+ const outside=!cart&&delivery&&d.area==='Outside Mumbai'
+ const enquiry=outside?'https://wa.me/919153952952?text='+encodeURIComponent(
+  'Hi Ishika! I’d like to order for delivery outside Mumbai. Could you confirm availability, delivery charges and timing?\n\n'+
+  items.map(p=>basket[p.id]+' × '+p.name).join('\n')+(coupon?'\nCoupon: '+coupon:'')
+ ):''
  const count=items.reduce((n,p)=>n+basket[p.id],0)
  const action=cart?'Add details':review?'Place order':'Review order'
  function proceed(e){
   e.preventDefault()
+  if(outside)return
   if(review)return place(e)
-  update({step:cart?'details':'upi'})
+  if(!cart&&delivery&&!estimate)return
+  update(cart?{step:'details'}:{step:'upi',address:delivery?address:'',city,estimate:delivery?estimate:null})
  }
  return <dialog className="checkout" ref={dialog} aria-labelledby="checkoutTitle" onCancel={e=>{e.preventDefault();leave()}}>
  <button id="close" disabled={busy} aria-label="Close" onClick={leave}>×</button>
@@ -120,7 +156,17 @@ export default function Cart({close,clear,basket,Photo,Quantity,change}){
  <label>Mobile number (+91)<input {...field('phone')} type="tel" autoComplete="tel-national" required pattern="[0-9]{10}" placeholder="10 digits"/></label>
  <div className="choices">{['Pickup','Delivery'].map(mode=><button key={mode} type="button" aria-pressed={d.mode===mode} onClick={()=>update({mode})}>{mode}</button>)}</div>
  {d.mode==='Delivery'&&<><label>Delivery area<select required {...field('area')}><option value="">Choose area</option><option>Mumbai</option><option>Outside Mumbai</option></select></label>
- <label>Full address with PIN code<textarea required minLength={8} maxLength={500} autoComplete="street-address" {...field('address')}/></label></>}
+ {outside?<div className="preNote outsideOrder" role="status">
+  <b>Delivery outside Mumbai</b>
+  <p>Contact Ishika on WhatsApp to place your order and arrange delivery. She’ll confirm the cost and timing before you pay.</p>
+  <a href={enquiry} target="_blank" rel="noopener noreferrer">WhatsApp Ishika · +91 91539 52952 ↗</a>
+ </div>:local&&<>
+ <label>Flat, floor and building<input required maxLength={90} pattern=".*\S.*" {...field('building')}/></label>
+ <label>Street or road<input required maxLength={90} pattern=".*\S.*" {...field('street')}/></label>
+ <label>Locality or suburb<input required maxLength={90} pattern=".*\S.*" {...field('locality')}/></label>
+ <label>City<input required maxLength={90} {...field('city')} value={city} readOnly={local}/></label>
+ <label>PIN code<input required inputMode="numeric" autoComplete="postal-code" maxLength={6} pattern={local?'400[0-9]{3}':'[1-9][0-9]{5}'} placeholder={local?'400xxx':'6 digits'} {...field('pin')}/></label>
+ {delivery&&<small>For delivery estimates we may share the street, locality and PIN with Geoapify. Your flat number and contact details stay private.</small>}</>}</>}
 
  <small>Checkout details stay on this device for 24 hours after your last edit.</small>
  </form>}
@@ -145,15 +191,21 @@ export default function Cart({close,clear,basket,Photo,Quantity,change}){
  <div className="row">Subtotal <b>₹{subtotal}</b></div>
  <div className="row">Coupon <b>{discount?'−₹'+discount:gift?'Gift':'—'}</b></div>
  {gift&&<p>Free 1 × {gift}</p>}
- <div className="row">{cart?'Delivery':d.mode}<b>{cart?'Next step':delivery?'At dispatch':'Free'}</b></div>
- <div className="row priceNote" aria-live="polite">Pay now <b>₹{total}</b></div>
- {cart?<p className="preNote">Order 24 hours ahead. Pickup is free. Delivery is paid separately at dispatch.</p>:notice}
+ <div className="row">{cart?'Delivery':d.mode}<b>{cart?'Next step':outside?'Ask Ishika':delivery?pending?'Estimating…':estimate?'₹'+estimate.amount:'Enter address':'Free'}</b></div>
+ <div className="row priceNote" aria-live="polite">{outside?'Goods total':'Pay now'} <b>₹{total}</b></div>
+ {!cart&&local&&estimate&&<div className="preNote" role="status">
+ Bike delivery · {estimate.km} km {estimate.method==='PIN'?'(approximate PIN area)':'(scooter route)'}<br/>
+ One payment covers your bakes and delivery.
+ {estimate.method==='Road'&&<small> Powered by <a href="https://www.geoapify.com/" target="_blank" rel="noreferrer">Geoapify</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a></small>}
+ </div>}
+ {cart?<p className="preNote">Order 24 hours ahead. Pickup is free. Delivery is calculated at checkout.</p>:!outside&&notice}
+ {!cart&&local&&!pending&&!estimate&&d.pin?.length===6&&<p role="alert">We couldn’t price this address. Check the street, city and PIN, or contact the bakery before paying. <button type="button" onClick={()=>setRetry(n=>n+1)}>Retry</button></p>}
  {error&&<p role="alert">{error}</p>}
- <button form={cart?undefined:'purchaseForm'} type={cart?'button':'submit'} onClick={cart?proceed:undefined} disabled={busy} className="wide">{busy?'Connecting to bakery…':action+' · ₹'+total+' →'}</button>
+ {!outside&&<button form={cart?undefined:'purchaseForm'} type={cart?'button':'submit'} onClick={cart?proceed:undefined} disabled={busy||(!cart&&delivery&&!estimate)} className="wide">{busy?'Connecting to bakery…':action+' · ₹'+total+' →'}</button>}
  {!cart&&<button disabled={busy} className="plain" onClick={()=>update({step:review?'details':'cart'})}>{review?'Edit details':'Back to cart'}</button>}
  </aside>
  </div></>:<a href="#menu" onClick={leave}>Your cart is empty. Browse menu →</a>)}
-  {stage==='done'&&<><p>Order #{d.ref} received.</p><p>Payment verification is pending. {delivery?'Dispatch':'Pickup'} from <b>{schedule(d.due)}</b>. {delivery&&'We’ll WhatsApp the delivery charge for separate payment before dispatch.'} Save this order number for your records.</p><button className="wide" onClick={close}>Done</button></>}
+  {stage==='done'&&<><p>Order #{d.ref} received.</p><p>Payment verification is pending. {delivery?'Dispatch':'Pickup'} from <b>{schedule(d.due)}</b>. {delivery&&'Your total includes delivery.'} Save this order number for your records.</p><button className="wide" onClick={close}>Done</button></>}
  {stage!=='done'&&!busy&&<button className="plain" onClick={()=>{localStorage.removeItem(key);close()}}>Forget checkout details</button>}
  </dialog>
 }

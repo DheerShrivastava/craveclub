@@ -18,9 +18,43 @@ function Analysis({orders}){
  <section><h3>Top 5 bakes</h3>{ranked(sales).slice(0,5).map(([name,n])=><p key={name}>{name} <b>{n} sold</b><meter value={n} max={ranked(sales)[0][1]}/></p>)}{!orders.length&&'No orders yet'}</section></div>
 }
 const separateDelivery=o=>o.preorder&&o.mode==='Delivery'
+const rupees=n=>'₹'+n.toLocaleString('en-IN')
+function amounts(o){
+ const delivery=Number(o.delivery_charge||0)
+ const goods=Number(o.total)-(o.prepaidDelivery?delivery:0)
+ const total=goods+delivery
+ const goodsPaid=o.status>=1?goods:0
+ const deliveryPaid=(o.prepaidDelivery?o.status>=1:o.delivery_payment_done)?delivery:0
+ const paid=goodsPaid+deliveryPaid
+ return {goods,delivery,total,goodsPaid,deliveryPaid,paid,pending:total-paid,unknown:separateDelivery(o)&&!delivery}
+}
+function Summary({rows}){
+ const bills=rows.map(amounts)
+ const sum=k=>bills.reduce((n,b)=>n+b[k],0)
+ const missing=bills.filter(b=>b.unknown).length
+ const figures=[['Order value',sum('goods'),sum('delivery')],['Received',sum('goodsPaid'),sum('deliveryPaid')],['Pending',sum('goods')-sum('goodsPaid'),sum('delivery')-sum('deliveryPaid')]]
+ return <div className="ledger">
+  <div className="ledgerHead"><b>Payment summary · {rows.length} {rows.length===1?'order':'orders'}</b>
+  <button disabled={!rows.length} onClick={()=>downloadCSV(rows)}>Download CSV ↓</button></div>
+  <table aria-label="Payment summary"><thead><tr><th>Payment</th><th>Goods</th><th>Delivery</th><th>Total</th></tr></thead>
+   <tbody>{figures.map(([label,g,d])=><tr key={label}><th scope="row">{label}</th><td>{rupees(g)}</td><td>{rupees(d)}</td><td>{rupees(g+d)}</td></tr>)}</tbody>
+  </table>
+  <small>Goods are after discounts. Received includes confirmed payments only.{missing>0&&' Unpriced deliveries excluded: '+missing+'.'}</small>
+ </div>
+}
+function Breakdown({o}){
+ const b=amounts(o)
+ return <div className="splitBill">
+  {o.discount>0&&<div>Discount applied <span>−{rupees(o.discount)}</span></div>}
+  <div>Goods{ o.discount>0?' after discount':'' } <span>{rupees(b.goods)}</span></div>
+  <div>Delivery <span>{b.unknown?'To quote':o.mode==='Pickup'?'Free':rupees(b.delivery)}</span></div>
+  <div><b>{b.unknown?'Subtotal':'Total'}</b><b>{rupees(b.total)}</b></div>
+  {separateDelivery(o)&&<small>Received {rupees(b.paid)} · Pending {rupees(b.pending)}</small>}
+ </div>
+}
 function downloadCSV(rows){
- const records=[['Order ID','Date','Name','Phone','Mode','Total INR','UPI reference','payment_done','delivery_done','Ready from IST','Coupon','Discount INR','Free item','Delivery charge INR','Delivery paid'],
- ...rows.map(o=>[o.ref||o.id.slice(0,8),day(o.created),o.name,o.phone,o.mode,o.total,o.txn,o.status>=1?'Yes':'No',o.delivery_done?'Yes':'No',o.due?schedule(o.due):'',o.coupon||'',o.discount||0,o.gift||'',o.delivery_charge||'',separateDelivery(o)?(o.delivery_payment_done?'Yes':'No'):''])]
+ const records=[['Order ID','Date','Name','Phone','Mode','Total INR','UPI reference','payment_done','delivery_done','Ready from IST','Coupon','Discount INR','Free item','Delivery charge INR','Delivery paid','Estimated delivery INR','Goods after discounts INR','Received INR','Pending INR'],
+ ...rows.map(o=>[o.ref||o.id.slice(0,8),day(o.created),o.name,o.phone,o.mode,amounts(o).total,o.txn,o.status>=1?'Yes':'No',o.delivery_done?'Yes':'No',o.due?schedule(o.due):'',o.coupon||'',o.discount||0,o.gift||'',o.delivery_charge||'',(separateDelivery(o)||o.prepaidDelivery)?(o.delivery_payment_done?'Yes':'No'):'',o.estimate?.amount||'',amounts(o).goods,amounts(o).paid,amounts(o).pending])]
  const cell=value=>'"'+String(value).replace(/^([\s]*[=+@-])/,"'$1").replaceAll('"','""')+'"'
  const url=URL.createObjectURL(new Blob(['\ufeff'+records.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}))
  const a=document.createElement('a')
@@ -44,7 +78,7 @@ ${update}
 Order ID: #${ref}
 Order: ${items}${o.coupon?'\n'+benefit(o):''}
 Total Amount: ₹${o.total.toLocaleString('en-IN')}
-Order Type: ${o.mode}
+Order Type: ${o.mode}${o.prepaidDelivery?'\nDelivery included: ₹'+o.delivery_charge:''}
 Payment Status: ${paid?'Confirmed ✅':'Verification pending'}
 
 ${o.due?timing(o):''}${separateDelivery(o)?' Delivery is separate. We’ll WhatsApp the delivery charge for payment before dispatch.':''}\nWe'll keep you updated once your order is ready for pickup or delivery.
@@ -62,10 +96,11 @@ function timing(o){
 }
 function Notes({o}){
  return <>{o.coupon&&<strong className="benefit">{benefit(o)}</strong>}{o.due&&<small>{timing(o)}</small>}
- {separateDelivery(o)&&<small>Delivery · {o.delivery_charge?'₹'+o.delivery_charge+(o.delivery_payment_done?' paid':' pending'):'fare pending'}</small>}</>
+ {o.prepaidDelivery&&<small>Delivery included · {o.estimate.km} km ({o.estimate.method})</small>}
+ {separateDelivery(o)&&<small>Delivery · {o.delivery_charge?'₹'+o.delivery_charge+(o.delivery_payment_done?' paid':' pending'):o.estimate?'est. ₹'+o.estimate.amount+' · '+o.estimate.km+' km ('+o.estimate.method+')':'fare pending'}</small>}</>
 }
 function Delivery({o,advance,busy}){
- const [fare,setFare]=useState(o.delivery_charge||'')
+ const [fare,setFare]=useState(o.delivery_charge||o.estimate?.amount||'')
  if(!separateDelivery(o)||!o.status)return null
  const charge=Number(fare)
  const saved=o.delivery_charge===charge
@@ -92,8 +127,8 @@ function HistoryRow({o,advance,busy}){
    <td><b>{o.name}</b><small><a href={'tel:+91'+o.phone}>+91 {o.phone}</a></small></td>
    <td>{o.items.map(i=><div key={i.name}>{i.qty} × {i.name}</div>)}<Notes o={o}/></td>
    <td>{o.mode}<small>{o.area}</small></td>
-   <td className="money">₹{o.total.toLocaleString('en-IN')}</td>
-   <td><span className={o.status?'flag good':'flag'}>{o.status?'Paid':'Pending'}</span><small>{o.txn}</small></td>
+   <td className="money"><Breakdown o={o}/></td>
+   <td><span className={o.status?'flag good':'flag'}>{!o.status?'Pending':blocked(o)?'Goods paid':'Paid'}</span><small>{o.txn}</small></td>
    <td>{o.delivery_done?<span className="flag good">Done ✓</span>:<button disabled={busy||blocked(o)} onClick={()=>advance(o)}>{o.status?'Mark as done':'Confirm payment'}</button>}</td>
   </tr>
   {expanded&&<tr className="extra"><td colSpan={7}><div>
@@ -107,7 +142,7 @@ function HistoryRow({o,advance,busy}){
 function History({groups,advance,busy}){
  return <div className="history" role="region" aria-label="All orders" tabIndex={0}>
   <table aria-label="Order history">
-   <thead><tr>{['Order / Time','Customer','Items','Fulfilment','Total','Payment / UPI','Action'].map(t=><th scope="col" key={t}>{t}</th>)}</tr></thead>
+   <thead><tr>{['Order / Time','Customer','Items','Fulfilment','Order value','Payment / UPI','Action'].map(t=><th scope="col" key={t}>{t}</th>)}</tr></thead>
    {Object.entries(groups).map(([key,list])=><tbody key={key}>
     <tr className="groupDate"><th colSpan={7} scope="rowgroup"><span>{date(list[0].created,{weekday:'long'})} · {key} · {list.length} {list.length===1?'order':'orders'}</span></th></tr>
     {list.map(o=><HistoryRow key={o.id} o={o} advance={advance} busy={busy}/>)}
@@ -119,10 +154,10 @@ function Ticket({o,advance,busy}){
  const ref=o.ref||o.id.slice(0,8)
  const message=draftMessage(o)
  return <section className="ticket">
- <div className="row"><small>#{ref} · {date(o.created,{timeStyle:'medium'})} IST</small><strong>{o.delivery_done?'Done ✓':o.status?'Paid':'Awaiting payment check'}</strong></div>
+ <div className="row"><small>#{ref} · {date(o.created,{timeStyle:'medium'})} IST</small><strong>{o.delivery_done?'Done ✓':o.status?(blocked(o)?'Goods paid':'Paid'):'Awaiting payment check'}</strong></div>
  <h3>{o.name}</h3><a href={'tel:+91'+o.phone}>+91 {o.phone}</a>
  <p>{o.mode}{o.area&&' · '+o.area+' · '+o.address}</p>
- <div className="bill">{o.items.map(i=><div className="row" key={i.name}>{i.qty} × {i.name}<b>₹{i.price*i.qty}</b></div>)}<div className="row">Total <b>₹{o.total}</b></div></div>
+ <div className="bill">{o.items.map(i=><div className="row" key={i.name}>{i.qty} × {i.name}<b>₹{i.price*i.qty}</b></div>)}<Breakdown o={o}/></div>
  <Notes o={o}/><Delivery key={o.delivery_charge} {...{o,advance,busy}}/>
  <p>UPI ref · {o.txn}</p>
  {!o.delivery_done&&<button disabled={busy||blocked(o)} className="wide" onClick={()=>advance(o)}>{o.status?'Mark as done':'Confirm payment'}</button>}
@@ -175,8 +210,8 @@ export default function Admin(){
  <nav>{['Today’s orders','All orders','Analysis'].map((t,i)=><button key={i} aria-pressed={tab===i} onClick={()=>select(i)}>{t}</button>)}</nav>
  {tab===0&&<p>Placed today or due today · IST</p>}
  {tab!==2&&<input type="search" className="orderSearch" aria-label="Search orders" placeholder="Search ID, name, phone, item or UPI reference" value={query} onChange={e=>search(e.target.value)}/>}
- {tab!==2&&orders&&<button disabled={!Object.keys(groups).length} onClick={()=>downloadCSV(Object.values(groups).flat())}>Download CSV ↓</button>}
- {!orders?<p>Loading orders…</p>:tab===2?<Analysis orders={orders}/>:Object.keys(groups).length?tab===1?<><p className="tableHint">Select an order ID for delivery charges, payment and WhatsApp.</p><History groups={groups} advance={advance} busy={busy}/></>:Object.entries(groups).map(([key,list])=><div key={key}><p>{date(list[0].created,{weekday:'long'})} · {key} · {list.length} orders</p><div className="tickets">{list.map(o=><Ticket key={o.id} o={o} advance={advance} busy={busy}/>)}</div></div>):<p>No orders {tab===0?'today':'yet'}.</p>}
+ {tab!==2&&orders&&<Summary rows={Object.values(groups).flat()}/>}
+ {!orders?<p>Loading orders…</p>:tab===2?<Analysis orders={orders}/>:Object.keys(groups).length?tab===1?<><p className="tableHint">Select an order ID for the address and WhatsApp. Scroll sideways to see all columns.</p><History groups={groups} advance={advance} busy={busy}/></>:Object.entries(groups).map(([key,list])=><div key={key}><p>{date(list[0].created,{weekday:'long'})} · {key} · {list.length} orders</p><div className="tickets">{list.map(o=><Ticket key={o.id} o={o} advance={advance} busy={busy}/>)}</div></div>):<p>No orders {tab===0?'today':'yet'}.</p>}
  </>}
  </main>
 }

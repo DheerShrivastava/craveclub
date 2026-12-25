@@ -1,5 +1,6 @@
 import {price,readyAt} from '../frontend/preorder.js'
 import {reference} from './reference.mjs'
+import {issue,verify} from './delivery.mjs'
 import {rpc} from './supabase.mjs'
 import http from 'node:http'
 import {randomBytes,timingSafeEqual,scrypt} from 'node:crypto'
@@ -49,13 +50,20 @@ function limited(key,max){
 function order(b){
  const {id,name,phone,mode,area,address,txn,basket}=b
  if(!/^[a-f0-9-]{36}$/.test(id)||typeof name!=='string'||!name.trim()||name.length>80||!/^\d{10}$/.test(phone)||!['Pickup','Delivery'].includes(mode)||!(/^[A-Z0-9]{6,40}$/.test(txn))||typeof txn!=='string'||!basket)return
- if(mode==='Delivery'&&(!['Mumbai','Outside Mumbai'].includes(area)||typeof address!=='string'||address.trim().length<8||address.length>500))return
+ if(mode==='Delivery'&&(area!=='Mumbai'||typeof address!=='string'||address.trim().length<8||address.length>500))return
  if(/[\r\n]/.test(name)||!/[\p{L}]/u.test(name))return
  const items=products.filter(p=>basket[p.id]).map(({name,price,id})=>({name,price,qty:basket[id]}))
  if(!items.length||items.some(i=>!Number.isInteger(i.qty)||i.qty<1||i.qty>99))return
  const bill=price(items.reduce((s,i)=>s+i.price*i.qty,0),b.coupon)
- if((b.coupon&&bill.coupon!==b.coupon)||(b.expectedTotal!==undefined&&bill.total!==b.expectedTotal))return
- return {preorder:true,name:name.trim(),phone:String(phone),mode,...(mode==='Delivery'?{area,address}:{}),items,...bill}
+ if(b.coupon&&bill.coupon!==b.coupon)return
+ if(mode==='Delivery'){
+  const estimate=verify(b)
+  if(!estimate||b.expectedTotal!==bill.total+estimate.amount)return
+  // Existing Supabase RPC reserves preorder=true for separate fare collection.
+  return {prepaidDelivery:true,name:name.trim(),phone:String(phone),mode,area,address,items,...bill,estimate,total:bill.total+estimate.amount}
+ }
+ if(b.expectedTotal!==undefined&&bill.total!==b.expectedTotal)return
+ return {preorder:true,name:name.trim(),phone:String(phone),mode,items,...bill}
 }
 http.createServer(async(req,res)=>{
  const path=req.url,method=req.method,origin=req.headers.origin
@@ -75,6 +83,10 @@ http.createServer(async(req,res)=>{
  req.setEncoding('utf8')
  for await(const part of req){raw+=part;if(raw.length>5000)return fail(413,'Too large')}
  try{b=JSON.parse(raw)||{}}catch{return fail(400,'Invalid request')}
+ }
+ if(path==='/api/delivery-estimate'&&method==='POST'){
+ if(limited('estimate'+ip,50)||limited('estimate-global',100))return fail(429,'Please retry later')
+ return send(200,{estimate:await issue(b)})
  }
  if(path==='/api/login'&&method==='POST'){
  if(limited('login'+ip,10))return fail(429,'Try again in 10 minutes')
@@ -125,7 +137,7 @@ http.createServer(async(req,res)=>{
  return send(200,rows.map(({payload,mail,...row})=>{
  const details=typeof payload==='string'?JSON.parse(payload):payload
  delete details.email
- return {...row,...details,due:details.preorder?readyAt(row.created):null}
+ return {...row,...details,...(details.prepaidDelivery?{delivery_charge:details.estimate.amount,delivery_payment_done:row.status>=1}:{}),due:details.preorder||details.prepaidDelivery?readyAt(row.created):null}
  }))
  }
  if(method==='POST'&&['/api/fare','/api/delivery-paid'].includes(path)){
