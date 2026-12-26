@@ -4,10 +4,12 @@ import {pins} from './mumbai-pins.mjs'
 // Township landmark, not a residential address. Override privately for precise pickup.
 const origin=(process.env.PICKUP_COORDS||'19.19746,72.87525').split(',').map(Number)
 const cache=new Map()
+const bufferPercent=20
 export function fare(km){
- // Approximate the two reported fares (₹80 at 5.6 km and ₹118 at 8.3 km).
- const baseline=Math.round(2+14*km)
- return Math.round((baseline+5)*115/100)
+ // Sky City was ₹87 at about 4.3 km. Taper the correction to zero at 8.3 km.
+ const adjustment=25*Math.min(1,Math.max(0,(8.3-km)/4))
+ const baseline=Math.round(2+14*km+adjustment)
+ return Math.round((baseline+5)*(100+bufferPercent)/100)
 }
 function distance([a,b],[c,d]){
  const rad=Math.PI/180
