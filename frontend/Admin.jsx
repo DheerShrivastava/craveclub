@@ -96,6 +96,7 @@ function timing(o){
 }
 function Notes({o}){
  return <>{o.coupon&&<strong className="benefit">{benefit(o)}</strong>}{o.due&&<small>{timing(o)}</small>}
+ {o.estimate?.point&&<small><a target="_blank" rel="noopener noreferrer" href={'https://www.google.com/maps?q='+o.estimate.point.join(',')}>Open delivery pin ↗</a></small>}
  {o.prepaidDelivery&&<small>Delivery included · {o.estimate.km} km ({o.estimate.method})</small>}
  {separateDelivery(o)&&<small>Delivery · {o.delivery_charge?'₹'+o.delivery_charge+(o.delivery_payment_done?' paid':' pending'):o.estimate?'est. ₹'+o.estimate.amount+' · '+o.estimate.km+' km ('+o.estimate.method+')':'fare pending'}</small>}</>
 }

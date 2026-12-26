@@ -3,6 +3,7 @@ import {offers,price,readyAt,schedule} from './preorder'
 import React,{useState,useEffect,useRef} from 'react'
 import {api} from './api'
 import {products} from './data'
+const DropMap=React.lazy(()=>import('./DropMap.jsx'))
 const qr='/checkout-upi.png'
 const payee='Ishika Jajoo'
 const upiId='ishikanios.21-2@okicici'
@@ -29,7 +30,7 @@ function read(){
  const d=JSON.parse(localStorage.getItem(key))
  if(d?.expires>Date.now()){
   delete d.email
-  if(d.mode==='Delivery'&&d.step==='upi'&&(d.area!=='Mumbai'||!(d.estimate?.signature&&d.estimate.until>Date.now()))){d.step='details';delete d.estimate}
+  if(d.mode==='Delivery'&&d.step==='upi'&&(!d.point||d.area!=='Mumbai'||!(d.estimate?.signature&&d.estimate.until>Date.now()))){d.step='details';delete d.estimate}
   return d
  }
  localStorage.removeItem(key)
@@ -51,17 +52,18 @@ export default function Cart({close,clear,basket,Photo,Quantity,change}){
  const local=delivery&&d.area==='Mumbai'
  const city=local?'Mumbai':d.city||''
  const address=[d.building,d.street,d.locality,city,d.pin].map(v=>v?.trim()).filter(Boolean).join(', ')
- const ready=local&&city.trim()&&d.street?.trim()&&d.locality?.trim()&&/^4[0-9]{5}$/.test(d.pin)
+ const complete=local&&city.trim()&&d.street?.trim()&&d.locality?.trim()&&/^400[0-9]{3}$/.test(d.pin)
+ const ready=complete&&!!d.point
  useEffect(()=>{
   if(d.step!=='details')return
   setEstimate(undefined)
   if(!ready)return
   let active=true
-  const timer=setTimeout(()=>api('delivery-estimate',{id:d.id,street:d.street,locality:d.locality,city,pin:d.pin})
+  const timer=setTimeout(()=>api('delivery-estimate',{id:d.id,point:d.point,street:d.street,locality:d.locality,city,pin:d.pin})
    .then(r=>{if(active)setEstimate(r.estimate||null)})
    .catch(()=>{if(active)setEstimate(null)}),550)
   return ()=>{active=false;clearTimeout(timer)}
- },[d.step,ready,d.street,d.locality,city,d.pin,retry])
+ },[d.step,ready,d.street,d.locality,city,d.pin,d.point,retry])
  const pending=d.step==='details'&&ready&&estimate===undefined
  const notice=<div className="preNote">Order at least 24 hours ahead. {delivery?'Dispatch':'Pickup'} starts 24 hours after you place your order.{delivery&&<><br/>Delivery is included in your payment. Travel time is extra.</>}</div>
  const dropdown=useRef(null)
@@ -75,7 +77,10 @@ export default function Cart({close,clear,basket,Photo,Quantity,change}){
  try{localStorage.setItem(key,JSON.stringify({...next,open,expires:Date.now()+86400000}))}catch{problem(true)}
  }
  function update(patch){
-  if(!patch.step&&['street','locality','city','pin','area','mode'].some(k=>patch[k]!==undefined&&patch[k]!==d[k])){
+  if(!patch.step&&['building','street','locality','city','pin','area','mode'].some(k=>patch[k]!==undefined&&patch[k]!==d[k])){
+   patch.point=null
+  }
+  if(Object.hasOwn(patch,'point')){
    setEstimate(undefined)
    patch.estimate=undefined
   }
@@ -166,12 +171,19 @@ export default function Cart({close,clear,basket,Photo,Quantity,change}){
  <label>Locality or suburb<input required maxLength={90} pattern=".*\S.*" {...field('locality')}/></label>
  <label>City<input required maxLength={90} {...field('city')} value={city} readOnly={local}/></label>
  <label>PIN code<input required inputMode="numeric" autoComplete="postal-code" maxLength={6} pattern={local?'400[0-9]{3}':'[1-9][0-9]{5}'} placeholder={local?'400xxx':'6 digits'} {...field('pin')}/></label>
- {delivery&&<small>For delivery estimates we may share the street, locality and PIN with Geoapify. Your flat number and contact details stay private.</small>}</>}</>}
+ <small>Geoapify uses your street, locality, PIN and selected location for routing. The map uses OpenStreetMap tiles.</small>
+ {complete&&(d.point?<div className="dropLocation">
+  <b>Delivery pin confirmed</b>
+  <a href={'https://www.google.com/maps?q='+d.point.join(',')} target="_blank" rel="noopener noreferrer">View entrance ↗</a>
+  <button type="button" onClick={()=>update({point:null})}>Change pin</button>
+ </div>:<React.Suspense fallback={<small>Loading delivery map…</small>}>
+  <DropMap key={address} address={{street:d.street,locality:d.locality,city,pin:d.pin}} onConfirm={point=>update({point})}/>
+ </React.Suspense>)}</>}</>}
 
  <small>Checkout details stay on this device for 24 hours after your last edit.</small>
  </form>}
  {review&&<>
- <div className="reviewContact"><b>{d.name} · +91 {d.phone}</b><p>{delivery?d.area+' · '+d.address:'Bakery pickup'}</p></div>
+ <div className="reviewContact"><b>{d.name} · +91 {d.phone}</b><p>{delivery?d.area+' · '+d.address:'Bakery pickup'}</p>{delivery&&d.point&&<a target="_blank" rel="noopener noreferrer" href={'https://www.google.com/maps?q='+d.point.join(',')}>View delivery pin ↗</a>}</div>
  <form id="purchaseForm" onSubmit={proceed}>
  <h4>UPI payment · ₹{total}</h4>
  <MobilePayment total={total} saveDraft={()=>save(d)}/>
@@ -191,15 +203,15 @@ export default function Cart({close,clear,basket,Photo,Quantity,change}){
  <div className="row">Subtotal <b>₹{subtotal}</b></div>
  <div className="row">Coupon <b>{discount?'−₹'+discount:gift?'Gift':'—'}</b></div>
  {gift&&<p>Free 1 × {gift}</p>}
- <div className="row">{cart?'Delivery':d.mode}<b>{cart?'Next step':outside?'Ask Ishika':delivery?pending?'Estimating…':estimate?'₹'+estimate.amount:'Enter address':'Free'}</b></div>
+ <div className="row">{cart?'Delivery':d.mode}<b>{cart?'Next step':outside?'Ask Ishika':delivery?pending?'Estimating…':estimate?'₹'+estimate.amount:complete?'Confirm pin':'Enter address':'Free'}</b></div>
  <div className="row priceNote" aria-live="polite">{outside?'Goods total':'Pay now'} <b>₹{total}</b></div>
  {!cart&&local&&estimate&&<div className="preNote" role="status">
- Bike delivery · {estimate.km} km {estimate.method==='PIN'?'(approximate PIN area)':'(scooter route)'}<br/>
+ Bike delivery · {estimate.km} km (scooter route)<br/>
  One payment covers your bakes and delivery.
  {estimate.method==='Road'&&<small> Powered by <a href="https://www.geoapify.com/" target="_blank" rel="noreferrer">Geoapify</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a></small>}
  </div>}
  {cart?<p className="preNote">Order 24 hours ahead. Pickup is free. Delivery is calculated at checkout.</p>:!outside&&notice}
- {!cart&&local&&!pending&&!estimate&&d.pin?.length===6&&<p role="alert">We couldn’t price this address. Check the street, city and PIN, or contact the bakery before paying. <button type="button" onClick={()=>setRetry(n=>n+1)}>Retry</button></p>}
+ {!cart&&ready&&!pending&&!estimate&&<p role="alert">No scooter route found. Check the pin and PIN code or contact the bakery before paying. <button type="button" onClick={()=>setRetry(n=>n+1)}>Retry</button></p>}
  {error&&<p role="alert">{error}</p>}
  {!outside&&<button form={cart?undefined:'purchaseForm'} type={cart?'button':'submit'} onClick={cart?proceed:undefined} disabled={busy||(!cart&&delivery&&!estimate)} className="wide">{busy?'Connecting to bakery…':action+' · ₹'+total+' →'}</button>}
  {!cart&&<button disabled={busy} className="plain" onClick={()=>update({step:review?'details':'cart'})}>{review?'Edit details':'Back to cart'}</button>}

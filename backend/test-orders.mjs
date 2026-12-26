@@ -13,8 +13,8 @@ await import('./server.mjs')
 const data={id:randomUUID(),name:'Dheer',phone:'9999994562',mode:'Delivery',area:'Mumbai',address:'Example road',txn:'TEST01',basket:{9:2}}
 const post=()=>local('http://127.0.0.1:3068/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
 const time=t=>Date.now=()=>Date.parse('2026-12-15T'+t+'+05:30')
-delete process.env.GEOAPIFY_API_KEY
-Object.assign(data,{building:'12',street:'Test lane',locality:'Malad West',city:'Mumbai',pin:'400064',address:'12, Test lane, Malad West, Mumbai, 400064'})
+await import('./mock-routing.mjs')
+Object.assign(data,{point:[19.186,72.846],building:'12',street:'Test lane',locality:'Malad West',city:'Mumbai',pin:'400064',address:'12, Test lane, Malad West, Mumbai, 400064'})
 async function refresh(){
  const {issue}=await import('./delivery.mjs')
  data.estimate=await issue(data)

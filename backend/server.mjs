@@ -1,6 +1,6 @@
 import {price,readyAt} from '../frontend/preorder.js'
 import {reference} from './reference.mjs'
-import {issue,verify} from './delivery.mjs'
+import {issue,verify,suggest} from './delivery.mjs'
 import {rpc} from './supabase.mjs'
 import http from 'node:http'
 import {randomBytes,timingSafeEqual,scrypt} from 'node:crypto'
@@ -83,6 +83,10 @@ http.createServer(async(req,res)=>{
  req.setEncoding('utf8')
  for await(const part of req){raw+=part;if(raw.length>5000)return fail(413,'Too large')}
  try{b=JSON.parse(raw)||{}}catch{return fail(400,'Invalid request')}
+ }
+ if(path==='/api/delivery-location'&&method==='POST'){
+ if(limited('location'+ip,40)||limited('location-global',100))return fail(429,'Please retry later')
+ return send(200,await suggest(b))
  }
  if(path==='/api/delivery-estimate'&&method==='POST'){
  if(limited('estimate'+ip,50)||limited('estimate-global',100))return fail(429,'Please retry later')

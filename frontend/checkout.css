@@ -86,3 +86,11 @@ dialog.checkout{width:100%;height:100dvh;max-height:100dvh;border-radius:0;paddi
 
 .outsideOrder a{display:block;padding:13px 10px;background:#216343;color:white;text-align:center;font-weight:700;border-radius:14px;text-decoration:none}
 .outsideOrder a:hover{background:#174831}
+
+.dropLocation{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);padding:14px;border:1px solid #e7cbae;border-radius:16px;background:#fffaf1}
+.dropLocation p,.dropLocation button{margin:0}
+.dropMap{height:clamp(230px,35vh,340px);border-radius:12px;isolation:isolate;z-index:0}
+.dropLocation .dropMap img{max-width:none;border-radius:0}
+.dropLocation .dropMap .leaflet-control-zoom a{color:#421708}
+.dropMarker:after{content:'';position:absolute;inset:0;background:#a93311;border:3px solid white;border-radius:50% 50% 50% 0;transform-origin:center;rotate:-45deg;box-shadow:0 2px 6px #42170860}
+.dropLocation>a{font-size:14px;text-decoration:underline}
